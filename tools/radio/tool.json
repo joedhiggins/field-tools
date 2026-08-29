@@ -1,0 +1,8 @@
+{
+  "id": "radio",
+  "title": "Radio comms",
+  "summary": "Log radio calls, acknowledgements, tech failures, and mission markers during a session.",
+  "producer": "collector.html",
+  "consumer": "review.html",
+  "schemaVersion": 1
+}

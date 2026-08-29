@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "kind": "field-tools-brief",
+  "title": "Example: radio comms (already built — for reference only)",
+  "oneSentence": "Log radio calls and related events while watching a user, then dump a JSON file for someone to review later.",
+  "whenUsed": "During a live test or exercise, on a phone, whenever something happens on the net.",
+  "fieldUsers": "A test engineer or observer standing with or near the person using the radio.",
+  "laterUsers": "The same engineer or a lead, back at a laptop, looking across several people's files.",
+  "role": "both",
+  "sessionFields": [
+    { "name": "Who is filling this in", "why": "So we know who collected the log", "example": "Your name or initials" },
+    { "name": "Date", "why": "Which day this session was", "example": "Today's date" },
+    { "name": "Test site", "why": "Where we were", "example": "Range 4" },
+    { "name": "Person being observed", "why": "Whose radio use this log is about", "example": "Callsign or name" },
+    { "name": "Their role", "why": "So we can compare mobile vs command later", "example": "Mobile, Command, RTO" }
+  ],
+  "recordTypes": [
+    {
+      "name": "Communication",
+      "whenToLog": "Every time a call is made or received that you care about.",
+      "fields": [
+        { "label": "Sender", "howToAnswer": "short_text", "options": "", "onlyIf": "" },
+        { "label": "Recipient", "howToAnswer": "short_text", "options": "", "onlyIf": "" },
+        { "label": "Acknowledged?", "howToAnswer": "yes_no_na", "options": "", "onlyIf": "" }
+      ]
+    },
+    {
+      "name": "Tech failure",
+      "whenToLog": "Radio, antenna, battery, or similar stops working.",
+      "fields": [
+        { "label": "What failed", "howToAnswer": "short_text", "options": "", "onlyIf": "" },
+        { "label": "What it meant operationally", "howToAnswer": "short_text", "options": "", "onlyIf": "" }
+      ]
+    }
+  ],
+  "walkthrough": "Arrive at the site, fill collector name and who I'm watching. Log mission start. Log two radio calls (one acked, one not). Log a battery failure. Export JSON before leaving the range.",
+  "laterNeeds": "Filter by person, role, and whether the call was acknowledged. Export the filtered set to CSV for a spreadsheet.",
+  "outOfScope": "No live sharing between phones. No audio recording.",
+  "relatedTool": "radio",
+  "extra": "This file is a teaching example of how dense a brief should be. It is not a request to rebuild radio."
+}

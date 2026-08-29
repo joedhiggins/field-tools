@@ -1,0 +1,16 @@
+---
+description: Default constraints for field-tools collectors and reviewers
+alwaysApply: true
+---
+
+# Field-tools house style (short)
+
+- Cheapest reasonable architecture: static HTML on GitHub Pages. No backend, database, bundler, or auth unless the user or brief explicitly requires it.
+- Schema before UI. Exports are `{ schemaVersion, meta, events }` (see templates). Every file is self-describing.
+- Producer captures; consumer reviews/merges. Prefer two pages over one mega-app.
+- New tools live in `tools/<slug>/`. Update `tools/catalog.json`. Do not hardcode hub links in `index.html`.
+- Copy `templates/producer.html` / `templates/consumer.html`. Keep the existing teal tokens, compact chrome, and 44px targets. Primary client is Android Chrome.
+- Buttons (2–5 options) over dropdowns for fast field entry. No forced Yes/No defaults when N/A is a real answer. Progressive disclosure for conditional fields.
+- localStorage only as a convenience on the hosted site; always pair with explicit JSON export. Do not treat file:// as supported.
+- Write `TOOL.md` with purpose, field meanings (especially tri-state), and interop. Keep field names identical across a collector and its reviewer.
+- Flatten-with-context when merging: copy parent meta onto each event and keep `sourceFile`.
