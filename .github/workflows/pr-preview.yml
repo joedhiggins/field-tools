@@ -1,0 +1,51 @@
+name: PR preview
+
+on:
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - closed
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: pr-preview-${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Stage site files
+        if: github.event.action != 'closed'
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site
+          rsync -a \
+            --exclude '.git/' \
+            --exclude '.github/' \
+            --exclude '.cursor/' \
+            --exclude 'docs/' \
+            --exclude 'briefs/' \
+            --exclude 'AGENTS.md' \
+            --exclude '_site/' \
+            ./ _site/
+
+      - name: Deploy or remove preview
+        uses: rossjrw/pr-preview-action@v1.8.2
+        with:
+          source-dir: _site
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview
+          pages-base-url: joedhiggins.github.io/field-tools
+          action: auto
+          comment: true
