@@ -24,6 +24,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7.0.1
 
+      # Root .nojekyll is published by deploy-main.yml and covers preview URLs too.
+      # Copying it into pr-preview/pr-<N>/ leaves the folder behind on close:
+      # the preview action will not delete a .nojekyll file.
       - name: Stage site files
         if: github.event.action != 'closed'
         run: |
@@ -38,6 +41,7 @@ jobs:
             --exclude 'briefs/' \
             --exclude 'AGENTS.md' \
             --exclude '_site/' \
+            --exclude '.nojekyll' \
             ./ _site/
 
       - name: Deploy or remove preview
