@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Request a new field tool</title>
+  <style>
+    :root {
+      --text-xs: clamp(0.7rem, 0.66rem + 0.2vw, 0.8rem);
+      --text-sm: clamp(0.82rem, 0.78rem + 0.3vw, 0.95rem);
+      --text-base: clamp(0.95rem, 0.9rem + 0.25vw, 1.05rem);
+      --text-lg: clamp(1.05rem, 0.95rem + 0.6vw, 1.25rem);
+      --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.25rem;
+      --radius-md: 0.6rem; --radius-lg: 0.85rem; --radius-xl: 1.1rem; --radius-full: 9999px;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.08);
+      --color-bg: #f7f6f2; --color-surface: #f9f8f5; --color-surface-2: #ffffff;
+      --color-text: #28251d; --color-text-muted: #6f6c66; --color-text-faint: #9a978f;
+      --color-primary: #01696f; --color-primary-hover: #0c4e54; --color-primary-highlight: #d7ecea;
+      --color-error: #a13544;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: var(--color-bg); color: var(--color-text); }
+    body { font-size: var(--text-base); line-height: 1.45; padding-bottom: calc(88px + var(--safe-bottom)); }
+    a { color: var(--color-primary-hover); }
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      background: color-mix(in srgb, var(--color-bg) 92%, white 8%);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(40,37,29,.08);
+      padding: calc(var(--space-2) + var(--safe-top)) var(--space-3) var(--space-2);
+    }
+    .topbar-row { display: flex; gap: var(--space-2); }
+    .smallbtn {
+      flex: 1 1 0; min-height: 40px; padding: 0.4rem 0.3rem; border-radius: var(--radius-md);
+      border: 1px solid rgba(40,37,29,.1); background: var(--color-surface-2);
+      font-size: var(--text-xs); font-weight: 700; text-align: center; text-decoration: none; color: inherit;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; padding: var(--space-3); display: grid; gap: var(--space-3); }
+    .card {
+      background: var(--color-surface); border: 1px solid rgba(40,37,29,.08);
+      border-radius: var(--radius-xl); box-shadow: var(--shadow-sm); padding: var(--space-4);
+    }
+    .card h2 { margin: 0 0 var(--space-2); font-size: var(--text-lg); line-height: 1.2; }
+    .help { margin: 0 0 var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm); }
+    .help strong { color: var(--color-text); font-weight: 650; }
+    .formgrid { display: grid; gap: var(--space-3); }
+    label, .label { display: block; margin-bottom: 0.3rem; font-size: var(--text-sm); font-weight: 700; }
+    .hint { margin-top: .3rem; color: var(--color-text-muted); font-size: var(--text-xs); }
+    input, select, textarea {
+      width: 100%; border: 1px solid rgba(40,37,29,.14); border-radius: var(--radius-md);
+      background: var(--color-surface-2); padding: 0.7rem 0.8rem; min-height: 44px; font: inherit; color: inherit;
+    }
+    textarea { min-height: 96px; resize: vertical; }
+    .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-2); }
+    .segmented button {
+      min-height: 44px; border-radius: var(--radius-md); border: 1px solid rgba(40,37,29,.08);
+      background: var(--color-surface-2); padding: 0.45rem 0.4rem; font-size: var(--text-sm);
+    }
+    .segmented button.active { background: var(--color-primary-highlight); border-color: rgba(1,105,111,.25); color: var(--color-primary-hover); font-weight: 700; }
+    .btn {
+      min-height: 46px; width: 100%; border: 0; border-radius: var(--radius-md); padding: 0.8rem 0.9rem;
+      background: var(--color-surface-2); border: 1px solid rgba(40,37,29,.08); font-weight: 600; font-size: var(--text-sm);
+    }
+    .btn.primary { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+    .btn.danger { background: transparent; color: var(--color-error); border: 0; min-height: 40px; font-size: var(--text-xs); }
+    .btnrow { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+    .block { border: 1px solid rgba(40,37,29,.08); background: var(--color-surface-2); border-radius: var(--radius-lg); padding: var(--space-3); display: grid; gap: var(--space-3); }
+    .block-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+    .block-head span { font-size: var(--text-xs); color: var(--color-text-faint); font-weight: 700; }
+    .nested { display: grid; gap: var(--space-3); padding: var(--space-2) 0 0; }
+    .status { font-size: var(--text-xs); color: var(--color-text-muted); text-align: center; margin-top: var(--space-2); }
+    .dock {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      padding: var(--space-2) var(--space-3) calc(var(--space-2) + var(--safe-bottom));
+      background: color-mix(in srgb, var(--color-bg) 94%, white 6%);
+      border-top: 1px solid rgba(40,37,29,.08);
+    }
+    .dock-inner { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+    .hidden { display: none !important; }
+    .example { font-size: var(--text-xs); color: var(--color-text-faint); }
+    @media (max-width: 420px) { .btnrow { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <a class="smallbtn" href="index.html">Hub</a>
+      <button class="smallbtn" type="button" id="importBtn">Load saved JSON</button>
+      <button class="smallbtn" type="button" id="clearBtn">Start over</button>
+      <input id="importFile" type="file" accept="application/json,.json" class="hidden">
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <h2>What this page is</h2>
+      <p class="help">You are describing a <strong>new data collection form</strong> so someone can build it for you. You are not designing screens or writing code. Everyday language is enough. If a section does not apply, leave it blank and say so in “What this should not do.”</p>
+      <p class="help">When you are done, tap <strong>Download JSON</strong> at the bottom and send that file to the person who maintains these tools. They will turn it into a phone page. There is a filled-in example in the repo (<code>briefs/example-radio.json</code>) if you want to see how detailed to be.</p>
+    </section>
+
+    <section class="card">
+      <h2>1. Name it in one breath</h2>
+      <p class="help">If you had to text a teammate “open the ___ tool,” what would you call it? Then one sentence: what are you trying to remember that paper or memory would lose?</p>
+      <div class="formgrid">
+        <div>
+          <label for="title">Working name</label>
+          <input id="title" placeholder="e.g. Radio comms, Night shoot log, Vehicle check">
+          <p class="hint">A short name people will actually say. Not a project code unless that is how everyone refers to it.</p>
+        </div>
+        <div>
+          <label for="oneSentence">In one sentence, what does this log?</label>
+          <textarea id="oneSentence" placeholder="e.g. Every radio call we care about while watching one user, plus when the radio itself fails."></textarea>
+        </div>
+        <div>
+          <label for="whenUsed">When would someone have this open?</label>
+          <textarea id="whenUsed" placeholder="e.g. On the range, standing next to the operator, tapping whenever a call happens. Not afterwards from memory."></textarea>
+          <p class="hint">During the event (live, on a phone) vs after the fact at a table matters a lot for how the form is built.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Who is involved</h2>
+      <p class="help">Two different people often matter: the person <strong>tapping the form in the field</strong>, and the person who <strong>reads the files later</strong> (maybe you, maybe a lead). If they are the same person, say that.</p>
+      <div class="formgrid">
+        <div>
+          <label for="fieldUsers">Who fills it in, out in the field?</label>
+          <textarea id="fieldUsers" placeholder="e.g. Me or another test engineer walking with the radio user. Sometimes a contractor who has not seen this tool before."></textarea>
+        </div>
+        <div>
+          <label for="laterUsers">Who looks at the files later?</label>
+          <textarea id="laterUsers" placeholder="e.g. I dump JSON into a review page, or I send files to the test lead to merge."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. Capture, review, or both?</h2>
+      <p class="help"><strong>Capture</strong> is the phone form you tap during the test (one session, one file). <strong>Review</strong> is a later page where you drop several of those files, filter, and export a spreadsheet. Most new work needs capture; add review if someone will merge more than one person’s files or filter a long list.</p>
+      <div class="segmented" data-segment="role">
+        <button type="button" data-value="producer">Capture only</button>
+        <button type="button" data-value="consumer">Review only</button>
+        <button type="button" data-value="both">Both</button>
+      </div>
+      <p class="hint">If you are not sure, pick <strong>Both</strong>. We can skip the review page later. “Review only” is rare (usually you already have files from an older form).</p>
+    </section>
+
+    <section class="card">
+      <h2>4. Facts that stay true for the whole outing</h2>
+      <p class="help">These are things you set <strong>once</strong> when you start — not something you re-type every time an event happens. Typical examples: your name, the date, the site, which person you are watching, their role. If you would be annoyed to tap it 40 times, it belongs here.</p>
+      <p class="help example">You can delete the starter rows if they are wrong. Add a row for anything else that is true for the whole session (vehicle bumper number, which radio fill, sea state, etc.).</p>
+      <div id="sessionFields" class="formgrid"></div>
+      <button class="btn" type="button" id="addSessionField">Add another session fact</button>
+    </section>
+
+    <section class="card">
+      <h2>5. Things you log more than once</h2>
+      <p class="help">Each <strong>type</strong> is a big button on the phone (“Communication”, “Tech failure”, “Quick note”). Tap = one new row in the log. If two situations need different questions, they are two types, not one type with a confusing form.</p>
+      <p class="help">For each type, say <strong>when you would tap it</strong> in the real world. Then list the questions you need at that moment. If a question only appears after another answer (example: “audio quality” only if they used PTT), put that in “Only ask this if…”.</p>
+      <div id="recordTypes" class="formgrid"></div>
+      <button class="btn" type="button" id="addRecordType">Add a log type</button>
+    </section>
+
+    <section class="card">
+      <h2>6. Walk through a typical session</h2>
+      <p class="help">This is the most useful section if you only fill one carefully. Pretend we are standing next to you. What happens from arriving to exporting the file? Name the types you would tap, in order. Mention messy bits (you forgot a call and back-dated it; two users; you exported twice).</p>
+      <label for="walkthrough">A few sentences, or a numbered list</label>
+      <textarea id="walkthrough" style="min-height:140px" placeholder="e.g. 1) Fill my name and who I'm watching. 2) Mission start. 3) Two radio calls. 4) Battery died. 5) Export before we leave the range."></textarea>
+    </section>
+
+    <section class="card">
+      <h2>7. Looking at the data later</h2>
+      <p class="help">Skip this if you will never merge files. If you will, what would you want to filter on? Examples: person, role, site, “only missed acknowledgements”, “only failures”. Say whether you need a spreadsheet (CSV) as well as JSON.</p>
+      <textarea id="laterNeeds" placeholder="e.g. Filter by observed person and whether the call was acknowledged. Export CSV for a slide table."></textarea>
+    </section>
+
+    <section class="card">
+      <h2>8. What this should not do</h2>
+      <p class="help">Stops us from building the wrong thing. Photos? Live sharing between two phones? Login? GPS? Audio? If you do not need it, say so. Also say if this must match an existing tool’s field names.</p>
+      <div class="formgrid">
+        <div>
+          <label for="outOfScope">Out of scope / not now</label>
+          <textarea id="outOfScope" placeholder="e.g. No photos, no live sync, no account. Paper backup is fine if the phone dies — we export often."></textarea>
+        </div>
+        <div>
+          <label for="relatedTool">Does this sit next to an existing tool?</label>
+          <select id="relatedTool">
+            <option value="">Not sure / none</option>
+          </select>
+          <p class="hint">If this is “like radio comms but for X”, pick that. We will keep shared names (for example “observed user”) the same so files can be compared.</p>
+        </div>
+        <div>
+          <label for="extra">Anything else we would regret not knowing?</label>
+          <textarea id="extra" placeholder="e.g. Night events, gloves, they hate dropdowns, timestamps must be local time…"></textarea>
+        </div>
+      </div>
+    </section>
+    <p class="status" id="status"></p>
+  </main>
+
+  <div class="dock">
+    <div class="dock-inner">
+      <button class="btn" type="button" id="copyMdBtn">Copy as text</button>
+      <button class="btn primary" type="button" id="downloadBtn">Download JSON</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'fieldToolsBriefV1';
+    const ANSWER_KINDS = [
+      { value: 'yes_no_na', label: 'Yes / No / Does not apply' },
+      { value: 'chips', label: 'Tap one of a few choices (2–5)' },
+      { value: 'dropdown', label: 'Pick from a longer list' },
+      { value: 'short_text', label: 'Type a short answer' },
+      { value: 'long_text', label: 'A note or a sentence' },
+      { value: 'number', label: 'A number' },
+      { value: 'time', label: 'A time of day' }
+    ];
+
+    function uid() {
+      return (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+    }
+
+    function blankSessionField() {
+      return { id: uid(), name: '', why: '', example: '' };
+    }
+    function blankField() {
+      return { id: uid(), label: '', howToAnswer: 'short_text', options: '', onlyIf: '' };
+    }
+    function blankRecordType() {
+      return { id: uid(), name: '', whenToLog: '', fields: [blankField()] };
+    }
+
+    function createBlank() {
+      return {
+        schemaVersion: 1,
+        kind: 'field-tools-brief',
+        updatedAt: new Date().toISOString(),
+        title: '',
+        oneSentence: '',
+        whenUsed: '',
+        fieldUsers: '',
+        laterUsers: '',
+        role: 'both',
+        sessionFields: [
+          { id: uid(), name: 'Who is filling this in', why: 'So later we know who collected the log', example: 'Name or initials' },
+          { id: uid(), name: 'Date', why: 'Which day this session was', example: 'Today' },
+          { id: uid(), name: 'Where / site', why: 'Where the test happened', example: 'Range name or grid' },
+          { id: uid(), name: 'Person being observed', why: 'Whose work this log is about (if it is about one person)', example: 'Name or callsign' }
+        ],
+        recordTypes: [blankRecordType()],
+        walkthrough: '',
+        laterNeeds: '',
+        outOfScope: '',
+        relatedTool: '',
+        extra: ''
+      };
+    }
+
+    let state = createBlank();
+
+    const els = {
+      title: document.getElementById('title'),
+      oneSentence: document.getElementById('oneSentence'),
+      whenUsed: document.getElementById('whenUsed'),
+      fieldUsers: document.getElementById('fieldUsers'),
+      laterUsers: document.getElementById('laterUsers'),
+      walkthrough: document.getElementById('walkthrough'),
+      laterNeeds: document.getElementById('laterNeeds'),
+      outOfScope: document.getElementById('outOfScope'),
+      relatedTool: document.getElementById('relatedTool'),
+      extra: document.getElementById('extra'),
+      sessionFields: document.getElementById('sessionFields'),
+      recordTypes: document.getElementById('recordTypes'),
+      status: document.getElementById('status'),
+      importFile: document.getElementById('importFile')
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function collectScalars() {
+      state.title = els.title.value.trim();
+      state.oneSentence = els.oneSentence.value.trim();
+      state.whenUsed = els.whenUsed.value.trim();
+      state.fieldUsers = els.fieldUsers.value.trim();
+      state.laterUsers = els.laterUsers.value.trim();
+      state.walkthrough = els.walkthrough.value.trim();
+      state.laterNeeds = els.laterNeeds.value.trim();
+      state.outOfScope = els.outOfScope.value.trim();
+      state.relatedTool = els.relatedTool.value;
+      state.extra = els.extra.value.trim();
+      const roleBtn = document.querySelector('[data-segment="role"] button.active');
+      state.role = roleBtn ? roleBtn.dataset.value : 'both';
+      state.updatedAt = new Date().toISOString();
+    }
+
+    function bindScalars() {
+      els.title.value = state.title || '';
+      els.oneSentence.value = state.oneSentence || '';
+      els.whenUsed.value = state.whenUsed || '';
+      els.fieldUsers.value = state.fieldUsers || '';
+      els.laterUsers.value = state.laterUsers || '';
+      els.walkthrough.value = state.walkthrough || '';
+      els.laterNeeds.value = state.laterNeeds || '';
+      els.outOfScope.value = state.outOfScope || '';
+      els.relatedTool.value = state.relatedTool || '';
+      els.extra.value = state.extra || '';
+      document.querySelectorAll('[data-segment="role"] button').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.value === (state.role || 'both'));
+      });
+    }
+
+    function renderSessionFields() {
+      els.sessionFields.innerHTML = (state.sessionFields || []).map((field, i) => `
+        <div class="block" data-session="${field.id}">
+          <div class="block-head"><span>Session fact ${i + 1}</span>
+            <button class="btn danger" type="button" data-remove-session="${field.id}">Remove</button>
+          </div>
+          <div>
+            <label>What is this fact?</label>
+            <input data-sf="name" value="${escapeHtml(field.name)}" placeholder="e.g. Which vehicle, which radio fill">
+          </div>
+          <div>
+            <label>Why does it matter later?</label>
+            <input data-sf="why" value="${escapeHtml(field.why)}" placeholder="e.g. So we can group files by site">
+          </div>
+          <div>
+            <label>Example of a real answer</label>
+            <input data-sf="example" value="${escapeHtml(field.example)}" placeholder="e.g. Range 4, bumper 21">
+          </div>
+        </div>
+      `).join('');
+      els.sessionFields.querySelectorAll('[data-remove-session]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          readSessionFields();
+          state.sessionFields = state.sessionFields.filter(f => f.id !== btn.dataset.removeSession);
+          autosave(); renderSessionFields();
+        });
+      });
+      els.sessionFields.querySelectorAll('[data-sf]').forEach(input => {
+        input.addEventListener('change', () => { readSessionFields(); autosave(); });
+        input.addEventListener('blur', () => { readSessionFields(); autosave(); });
+      });
+    }
+
+    function readSessionFields() {
+      els.sessionFields.querySelectorAll('[data-session]').forEach(block => {
+        const id = block.dataset.session;
+        const field = state.sessionFields.find(f => f.id === id);
+        if (!field) return;
+        field.name = block.querySelector('[data-sf="name"]').value.trim();
+        field.why = block.querySelector('[data-sf="why"]').value.trim();
+        field.example = block.querySelector('[data-sf="example"]').value.trim();
+      });
+    }
+
+    function answerOptions(selected) {
+      return ANSWER_KINDS.map(k => `<option value="${k.value}" ${k.value === selected ? 'selected' : ''}>${escapeHtml(k.label)}</option>`).join('');
+    }
+
+    function renderRecordTypes() {
+      els.recordTypes.innerHTML = (state.recordTypes || []).map((type, i) => `
+        <div class="block" data-type="${type.id}">
+          <div class="block-head"><span>Log type ${i + 1}</span>
+            <button class="btn danger" type="button" data-remove-type="${type.id}">Remove this type</button>
+          </div>
+          <div>
+            <label>Button name on the phone</label>
+            <input data-tf="name" value="${escapeHtml(type.name)}" placeholder="e.g. Communication, Tech failure, Quick note">
+          </div>
+          <div>
+            <label>When would you tap this?</label>
+            <textarea data-tf="whenToLog" placeholder="e.g. Every radio call I care about, not small talk.">${escapeHtml(type.whenToLog)}</textarea>
+          </div>
+          <div class="nested" data-fields-for="${type.id}">
+            ${(type.fields || []).map((field, fi) => `
+              <div class="block" data-field="${field.id}">
+                <div class="block-head"><span>Question ${fi + 1}</span>
+                  <button class="btn danger" type="button" data-remove-field="${field.id}">Remove</button>
+                </div>
+                <div>
+                  <label>What are you asking?</label>
+                  <input data-ff="label" value="${escapeHtml(field.label)}" placeholder="e.g. Did they acknowledge the call?">
+                </div>
+                <div>
+                  <label>How should they answer?</label>
+                  <select data-ff="howToAnswer">${answerOptions(field.howToAnswer)}</select>
+                  <p class="hint">Yes / No / Does not apply is for questions where “never relevant” is different from “no”. Do not force No as the default.</p>
+                </div>
+                <div>
+                  <label>If they pick from a list, what are the choices?</label>
+                  <textarea data-ff="options" placeholder="One choice per line, e.g.&#10;PTT&#10;Cellular&#10;Face to face">${escapeHtml(field.options)}</textarea>
+                </div>
+                <div>
+                  <label>Only ask this if… (optional)</label>
+                  <input data-ff="onlyIf" value="${escapeHtml(field.onlyIf)}" placeholder="e.g. Only if communication method is PTT">
+                </div>
+              </div>
+            `).join('')}
+            <button class="btn" type="button" data-add-field="${type.id}">Add a question to this type</button>
+          </div>
+        </div>
+      `).join('');
+
+      els.recordTypes.querySelectorAll('[data-remove-type]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          readRecordTypes();
+          state.recordTypes = state.recordTypes.filter(t => t.id !== btn.dataset.removeType);
+          autosave(); renderRecordTypes();
+        });
+      });
+      els.recordTypes.querySelectorAll('[data-add-field]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          readRecordTypes();
+          const type = state.recordTypes.find(t => t.id === btn.dataset.addField);
+          if (type) type.fields.push(blankField());
+          autosave(); renderRecordTypes();
+        });
+      });
+      els.recordTypes.querySelectorAll('[data-remove-field]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          readRecordTypes();
+          state.recordTypes.forEach(t => { t.fields = t.fields.filter(f => f.id !== btn.dataset.removeField); });
+          autosave(); renderRecordTypes();
+        });
+      });
+      els.recordTypes.querySelectorAll('[data-tf], [data-ff]').forEach(input => {
+        input.addEventListener('change', () => { readRecordTypes(); autosave(); });
+        input.addEventListener('blur', () => { readRecordTypes(); autosave(); });
+      });
+    }
+
+    function readRecordTypes() {
+      els.recordTypes.querySelectorAll('[data-type]').forEach(block => {
+        const type = state.recordTypes.find(t => t.id === block.dataset.type);
+        if (!type) return;
+        type.name = block.querySelector('[data-tf="name"]').value.trim();
+        type.whenToLog = block.querySelector('[data-tf="whenToLog"]').value.trim();
+        block.querySelectorAll('[data-field]').forEach(fb => {
+          const field = type.fields.find(f => f.id === fb.dataset.field);
+          if (!field) return;
+          field.label = fb.querySelector('[data-ff="label"]').value.trim();
+          field.howToAnswer = fb.querySelector('[data-ff="howToAnswer"]').value;
+          field.options = fb.querySelector('[data-ff="options"]').value;
+          field.onlyIf = fb.querySelector('[data-ff="onlyIf"]').value.trim();
+        });
+      });
+    }
+
+    function exportPayload() {
+      collectScalars();
+      readSessionFields();
+      readRecordTypes();
+      state.updatedAt = new Date().toISOString();
+      return JSON.parse(JSON.stringify(state));
+    }
+
+    function toMarkdown(data) {
+      const kinds = Object.fromEntries(ANSWER_KINDS.map(k => [k.value, k.label]));
+      const session = (data.sessionFields || []).map(f => `- ${f.name || '(unnamed)'}: ${f.why || ''} (e.g. ${f.example || '—'})`).join('\n');
+      const types = (data.recordTypes || []).map(t => {
+        const fields = (t.fields || []).map(f => `  - ${f.label || '(unnamed)'} — ${kinds[f.howToAnswer] || f.howToAnswer}${f.options ? ` [${f.options.replace(/\n/g, ', ')}]` : ''}${f.onlyIf ? ` (only if: ${f.onlyIf})` : ''}`).join('\n');
+        return `### ${t.name || '(unnamed type)'}\nWhen: ${t.whenToLog || '—'}\n${fields}`;
+      }).join('\n\n');
+      const roleLabel = { producer: 'Capture only', consumer: 'Review only', both: 'Capture and review' }[data.role] || data.role;
+      return `# Tool request: ${data.title || '(no name)'}\n\n${data.oneSentence || ''}\n\nWhen used: ${data.whenUsed || '—'}\nField users: ${data.fieldUsers || '—'}\nLater users: ${data.laterUsers || '—'}\nRole: ${roleLabel}\nRelated tool: ${data.relatedTool || 'none'}\n\n## Session facts\n${session || '(none)'}\n\n## Log types\n${types || '(none)'}\n\n## Typical session\n${data.walkthrough || '—'}\n\n## Later / review needs\n${data.laterNeeds || '—'}\n\n## Out of scope\n${data.outOfScope || '—'}\n\n## Extra\n${data.extra || '—'}\n`;
+    }
+
+    function slugFromTitle() {
+      const s = (state.title || 'tool-brief').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      return s || 'tool-brief';
+    }
+
+    function downloadJson() {
+      const data = exportPayload();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = slugFromTitle() + '-brief.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      setStatus('Downloaded ' + a.download + '. Send that file to the tool builder.');
+    }
+
+    async function copyMarkdown() {
+      const data = exportPayload();
+      const md = toMarkdown(data);
+      try {
+        await navigator.clipboard.writeText(md);
+        setStatus('Copied a text version. You can paste it into email or chat if JSON is awkward.');
+      } catch (err) {
+        setStatus('Could not copy automatically. Download JSON instead.');
+      }
+    }
+
+    function setStatus(msg) { els.status.textContent = msg; }
+
+    function autosave() {
+      collectScalars();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
+      setStatus('Draft saved on this device ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Still download JSON to send it.');
+    }
+
+    function hydrate() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.kind === 'field-tools-brief') state = parsed;
+        }
+      } catch (err) {}
+      if (!state.sessionFields || !state.sessionFields.length) state.sessionFields = createBlank().sessionFields;
+      if (!state.recordTypes) state.recordTypes = [];
+      bindScalars();
+      renderSessionFields();
+      renderRecordTypes();
+    }
+
+    function loadCatalogOptions() {
+      fetch('tools/catalog.json', { cache: 'no-store' })
+        .then(r => r.json())
+        .then(catalog => {
+          const current = state.relatedTool || '';
+          els.relatedTool.innerHTML = '<option value="">Not sure / none</option>' +
+            (catalog.tools || []).map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.title)}</option>`).join('');
+          els.relatedTool.value = current;
+        })
+        .catch(() => {});
+    }
+
+    document.getElementById('addSessionField').addEventListener('click', () => {
+      readSessionFields(); state.sessionFields.push(blankSessionField()); autosave(); renderSessionFields();
+    });
+    document.getElementById('addRecordType').addEventListener('click', () => {
+      readRecordTypes(); state.recordTypes.push(blankRecordType()); autosave(); renderRecordTypes();
+    });
+    document.querySelector('[data-segment="role"]').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-value]');
+      if (!btn) return;
+      document.querySelectorAll('[data-segment="role"] button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      autosave();
+    });
+    ['title','oneSentence','whenUsed','fieldUsers','laterUsers','walkthrough','laterNeeds','outOfScope','relatedTool','extra'].forEach(id => {
+      els[id].addEventListener('change', autosave);
+      els[id].addEventListener('blur', autosave);
+    });
+    document.getElementById('downloadBtn').addEventListener('click', downloadJson);
+    document.getElementById('copyMdBtn').addEventListener('click', copyMarkdown);
+    document.getElementById('importBtn').addEventListener('click', () => els.importFile.click());
+    els.importFile.addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || parsed.kind !== 'field-tools-brief') throw new Error('not a brief');
+          state = parsed;
+          bindScalars(); renderSessionFields(); renderRecordTypes(); autosave();
+          setStatus('Loaded ' + file.name);
+        } catch (err) {
+          alert('That file is not a tool-request JSON from this page.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      if (!confirm('Clear this draft? Download JSON first if you still need it.')) return;
+      state = createBlank();
+      bindScalars(); renderSessionFields(); renderRecordTypes(); autosave();
+    });
+
+    hydrate();
+    loadCatalogOptions();
+  </script>
+</body>
+</html>
