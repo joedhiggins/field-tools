@@ -1,0 +1,8 @@
+{
+  "id": "payload-eval",
+  "title": "Payload Evaluation",
+  "summary": "Score sensor and payload systems for form, fit, and function on an uncrewed surface vehicle. Each system record has its own date, and review merges exports into one spreadsheet.",
+  "producer": "collector.html",
+  "consumer": "review.html",
+  "schemaVersion": 1
+}
