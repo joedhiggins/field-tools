@@ -22,7 +22,7 @@ Read `AGENTS.md`. Skills live in `.cursor/skills/`. A completed brief JSON is th
 
 GitHub Pages serves this site from the **`gh-pages`** branch at **`/`** (root).
 
-- A push to `main` publishes the site to the root of `gh-pages`. The same workflow can be run by hand (`workflow_dispatch`). It leaves `pr-preview/` in place and rebases onto `gh-pages`, so open previews stay up.
+- A push to `main` publishes the site to the root of `gh-pages`. The same workflow can be run by hand (`workflow_dispatch`). It leaves `pr-preview/` in place and rebases onto `gh-pages`, so open previews stay up. Both workflows share one `gh-pages` queue, so a merge publishes the site and removes that preview one after the other.
 - A pull request from a branch in this repo is published under `pr-preview/pr-<number>/` and that folder is removed when the PR closes. Fork pull requests are skipped. The workflow posts a sticky comment with the preview URL: `https://joedhiggins.github.io/field-tools/pr-preview/pr-<number>/`.
 - Page links are relative (`tools/catalog.json`, `brief.html`, and the catalog `href`s), so the same files work at the site root and under a preview subfolder.
 - Deploys omit `.github`, `.cursor`, `docs`, `briefs`, and `AGENTS.md`. `.nojekyll` is published so Pages serves the HTML as static files.

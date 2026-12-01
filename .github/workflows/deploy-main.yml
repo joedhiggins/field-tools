@@ -9,9 +9,12 @@ on:
 permissions:
   contents: write
 
+# Same group as pr-preview.yml. A merge starts both workflows; this queue
+# makes them push gh-pages one at a time. queue: max keeps every waiting run.
 concurrency:
-  group: pages-main
+  group: gh-pages
   cancel-in-progress: false
+  queue: max
 
 jobs:
   deploy:

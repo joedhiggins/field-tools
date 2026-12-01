@@ -12,9 +12,12 @@ permissions:
   contents: write
   pull-requests: write
 
+# Same group as deploy-main.yml. A merge starts both workflows; this queue
+# makes them push gh-pages one at a time. queue: max keeps every waiting run.
 concurrency:
-  group: pr-preview-${{ github.event.number }}
-  cancel-in-progress: true
+  group: gh-pages
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   preview:
