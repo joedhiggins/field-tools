@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "kind": "field-tools-brief",
+  "title": "Payload Evaluation",
+  "oneSentence": "Field observers score how a sensor or payload system fits and functions on an uncrewed surface vehicle, then an analyst merges those files into one spreadsheet.",
+  "whenUsed": "On the vehicle during a day form/fit pass and a later function pass, including at night. Each observer usually watches one system, but may keep two or more system records open and switch between them. When a system is done they export the file and send it in.",
+  "fieldUsers": "About four to six observers, each with a phone, often one system at a time and sometimes more than one at once.",
+  "laterUsers": "One analyst at an operations center who combines the exports into a quick-look spreadsheet.",
+  "role": "both",
+  "sessionFields": [
+    { "name": "Collector name or initials", "why": "So the merged sheet shows who recorded the system", "example": "Initials" },
+    { "name": "Date", "why": "Which calendar day this file is for", "example": "Today, already filled in" },
+    { "name": "Event", "why": "Day 1 is form and fit. Day 2 is function. The questions are different.", "example": "Day 1 Form/Fit or Day 2 Function" },
+    { "name": "System being observed", "why": "Which sensor or payload this checklist is about. Free text, because several can be open at once.", "example": "A short name the team will recognize" }
+  ],
+  "recordTypes": [
+    {
+      "name": "Day 1 Form/Fit",
+      "whenToLog": "Once per system on the form and fit day. Keep the record open and switch back to it if another system interrupts.",
+      "fields": [
+        { "label": "Weight", "howToAnswer": "short_text", "options": "", "onlyIf": "" },
+        { "label": "Dimensions", "howToAnswer": "short_text", "options": "", "onlyIf": "" },
+        { "label": "Mounting fit", "howToAnswer": "pass_fail_not_observed", "options": "Pass means it fits the USV and includes the mounting hardware it needs, without improvised mounting", "onlyIf": "" },
+        { "label": "Power fit", "howToAnswer": "pass_fail_not_observed", "options": "Pass means connectors fit, wires are long enough, and an internal battery is present when the system has one. Also record the vendor power requirement.", "onlyIf": "" },
+        { "label": "Fit with other attached systems", "howToAnswer": "pass_fail_not_observed", "options": "Pass means enough power sources if this system is added, and enough mounting space if 5 sensors are added in parallel", "onlyIf": "" },
+        { "label": "No wiring or parallel-system incompatibilities", "howToAnswer": "pass_fail_not_observed", "options": "Pass means no harness incompatibilities and no incompatibilities with other systems used in parallel", "onlyIf": "" },
+        { "label": "Other observations", "howToAnswer": "long_text", "options": "", "onlyIf": "" }
+      ]
+    },
+    {
+      "name": "Day 2 Function",
+      "whenToLog": "Once per system on the function day.",
+      "fields": [
+        { "label": "Vendor system description", "howToAnswer": "long_text", "options": "", "onlyIf": "" },
+        { "label": "Vendor test plan or method", "howToAnswer": "long_text", "options": "", "onlyIf": "" },
+        { "label": "How the system is operated", "howToAnswer": "one_of", "options": "User operated, Autonomous, Other, plus comments. Other asks for a short description.", "onlyIf": "" },
+        { "label": "Benchtop demo runs on its own power", "howToAnswer": "pass_fail_not_observed", "options": "Pass means it operates on its own power source without issues", "onlyIf": "" },
+        { "label": "No bugs, glitches, or failures during the demo", "howToAnswer": "pass_fail_not_observed", "options": "Pass means none were seen", "onlyIf": "" },
+        { "label": "No extra integration needed to operate with the USV", "howToAnswer": "pass_fail_not_observed", "options": "Pass means no additional integration, software, or hardware is required", "onlyIf": "" },
+        { "label": "Performance against vendor claims", "howToAnswer": "one_of", "options": "Meets, Does not meet, Not observed, plus comments", "onlyIf": "" },
+        { "label": "Any other relevant vendor explanation", "howToAnswer": "long_text", "options": "", "onlyIf": "" },
+        { "label": "Observations and feedback", "howToAnswer": "long_text", "options": "", "onlyIf": "" }
+      ]
+    }
+  ],
+  "walkthrough": "Open the collector, enter initials, keep today's date, choose Day 1 Form/Fit, and name the system. Fill weight, dimensions, and the fit items, leaving anything not seen as Not observed. A second system comes up beside it; switch back and confirm the first answers are still there. On the function day, open Day 2 Function for a system, record how it operates, the benchtop checks, and whether it meets claims. Export that system and send the file to the analyst. The analyst drops several collectors' JSON files on the review page and downloads one CSV, one row per system per day.",
+  "laterNeeds": "Merge every collector's export. Filter by collector, system, event day, and each pass/fail item without treating Not observed as a failure. Export one CSV that opens in Excel: one row per system per day, Day 1 and Day 2 questions in stable columns, the other day's columns blank.",
+  "outOfScope": "No photos, live sync, accounts, GPS, audio, or backend. Data stays on the device until someone exports a file. Paper checkboxes cannot record an unchecked item, so pass/fail is Pass, Fail, or Not observed instead of a default yes or no.",
+  "relatedTool": "",
+  "extra": "Night use needs the existing dark theme, high contrast, and large touch targets. Collectors must be able to keep several system records in progress and switch among them."
+}
