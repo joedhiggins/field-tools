@@ -1,4 +1,5 @@
 name: PR preview
+run-name: "[${{ github.event.action }}] ${{ github.event.pull_request.title }}"
 
 on:
   pull_request:
@@ -9,14 +10,17 @@ on:
       - closed
 
 permissions:
+  actions: read
   contents: write
   pull-requests: write
 
 # Deploys for one PR share a queue, and a new push cancels a stale deploy.
 # Close cleanup is a separate group: a newer synchronize must not take the
 # single pending slot and cancel the removal. cancel-in-progress is false
-# for that run. Production uses gh-pages-main, so a preview run cannot
-# replace it. Concurrent pushes rebase (the preview action sets force: false).
+# for that run. The closed job waits for in-flight publishes of this PR
+# before deleting the folder, so a deploy cannot push it back afterwards.
+# Production uses gh-pages-main, so a preview run cannot replace it.
+# Concurrent pushes rebase (the preview action sets force: false).
 concurrency:
   group: pr-preview-${{ github.event.number }}${{ github.event.action == 'closed' && '-closed' || '' }}
   cancel-in-progress: ${{ github.event.action != 'closed' }}
@@ -28,6 +32,48 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
+
+      # The closed run is not in the deploy queue, so it cannot cancel an
+      # in-flight publish. Wait until that publish finishes, then remove.
+      # Other closed runs are titled "[closed] ..." and are ignored so two
+      # cleanups cannot wait on each other.
+      - name: Wait for in-flight preview publishes
+        if: github.event.action == 'closed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          deadline=$(( $(date +%s) + 1800 ))
+          quiet=0
+          while true; do
+            if (( $(date +%s) > deadline )); then
+              echo "timed out waiting for in-flight preview publishes of ${HEAD_BRANCH}" >&2
+              exit 1
+            fi
+            active=0
+            for status in queued in_progress waiting requested pending; do
+              n=$(gh api --method GET \
+                "repos/${GITHUB_REPOSITORY}/actions/workflows/pr-preview.yml/runs" \
+                -f "branch=${HEAD_BRANCH}" \
+                -f "status=${status}" \
+                -F per_page=20 \
+                --jq "[.workflow_runs[] | select(.id != ${GITHUB_RUN_ID}) | select(.display_title | startswith(\"[closed]\") | not)] | length")
+              active=$((active + n))
+            done
+            if (( active == 0 )); then
+              quiet=$((quiet + 1))
+              if (( quiet >= 2 )); then
+                echo "no in-flight preview publish for ${HEAD_BRANCH}"
+                exit 0
+              fi
+              echo "no in-flight preview publish for ${HEAD_BRANCH}; checking once more"
+            else
+              quiet=0
+              echo "waiting on ${active} in-flight preview publish(es) for ${HEAD_BRANCH}"
+            fi
+            sleep 10
+          done
 
       # Root .nojekyll is published by deploy-main.yml and covers preview URLs too.
       # Copying it into pr-preview/pr-<N>/ leaves the folder behind on close:
