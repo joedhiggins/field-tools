@@ -111,7 +111,11 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .navbtn svg{width:18px;height:18px;}
 .hidden{display:none!important;}
 .divider{height:1px;background:var(--color-divider);margin:var(--space-2) 0;}
+.warn{display:block;margin:0.35rem 0 0;color:var(--color-warning);font-size:var(--text-sm);font-weight:700;}
+.fail-prompt{margin:0.35rem 0 0;color:var(--color-error);font-size:var(--text-sm);font-weight:700;}
+.field.fail-note textarea{border-color:var(--color-error);background:var(--color-error-highlight);}
 [data-theme="dark"] input,[data-theme="dark"] textarea,[data-theme="dark"] select,[data-theme="dark"] .btn,[data-theme="dark"] .smallbtn,[data-theme="dark"] .segmented button,[data-theme="dark"] .system-switch button,[data-theme="dark"] .event-item,[data-theme="dark"] .card,[data-theme="dark"] .statuspill,[data-theme="dark"] .navbtn{border-color:var(--color-text-faint);}
+[data-theme="dark"] .field.fail-note textarea{border-color:var(--color-error);background:var(--color-error-highlight);}
 @media (max-width:420px){.btnrow{grid-template-columns:1fr;}}
 </style>
 </head>
@@ -133,9 +137,14 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 <section class="screen active" id="screen-setup">
   <div class="card" id="setupCard">
     <div class="formgrid">
-      <p class="hint">Collector and date apply to every system in this file. Event day and system name belong to the system you have open. Add a system to keep another one in progress.</p>
+      <p class="hint">Collector name applies to every system in this file. The default date is copied onto a system when you add it. Each system keeps its own date after that. Event day and system name belong to the system you have open.</p>
       <div class="field"><label for="metaCollector">Collector name / initials</label><input id="metaCollector" autocomplete="off"></div>
-      <div class="field"><label for="metaDate">Date</label><input id="metaDate" type="date"></div>
+      <div class="field"><label for="metaDate">Default date for new systems</label><input id="metaDate" type="date"></div>
+      <div class="field hidden" id="setupRecordDateWrap">
+        <label for="setupRecordDate">This system's date</label>
+        <input id="setupRecordDate" type="date">
+        <div id="setupDateWarnings"></div>
+      </div>
       <div class="field">
         <span class="label">Event</span>
         <div class="segmented" data-segment="setupEventDay" role="group" aria-label="Event day">
@@ -204,20 +213,25 @@ const THEME_KEY = 'payloadEvalTheme';
 
 const TRI_KEYS = ['mountingFit','powerFit','otherSystemsFit','harnessCompat','benchPower','noBugs','noExtraIntegration','meetsClaims'];
 const PASS_FAIL_KEYS = ['mountingFit','powerFit','otherSystemsFit','harnessCompat','benchPower','noBugs','noExtraIntegration'];
-const TEXT_KEYS = ['weight','dimensions','mountingFitComments','powerRequirement','powerFitComments','otherSystemsFitComments','harnessCompatComments','otherObservations','vendorDescription','vendorTestPlan','operationModeDetail','operationModeComments','benchPowerComments','noBugsComments','noExtraIntegrationComments','meetsClaimsComments','vendorExplanation','observationsFeedback'];
+const TEXT_KEYS = ['weight','weightNote','dimensions','dimensionsNote','testConditions','mountingFitComments','powerRequirement','powerFitComments','otherSystemsFitComments','harnessCompatComments','otherObservations','vendorDescription','vendorTestPlan','operationModeDetail','operationModeComments','benchPowerComments','noBugsComments','noExtraIntegrationComments','meetsClaimsComments','vendorExplanation','observationsFeedback'];
 
 const CSV_COLUMNS = [
   ['sourceFile', 'Source file'],
   ['missionId', 'Session id'],
   ['eventId', 'System record id'],
   ['timestamp', 'Last saved'],
+  ['createdAt', 'Created'],
+  ['updatedAt', 'Updated'],
   ['sessionUpdatedAt', 'Session updated'],
   ['dataCollector', 'Collector'],
   ['date', 'Date'],
   ['eventLabel', 'Event day'],
   ['systemName', 'System'],
+  ['testConditions', 'Test conditions'],
   ['weight', 'Weight'],
+  ['weightNote', 'Weight note'],
   ['dimensions', 'Dimensions'],
+  ['dimensionsNote', 'Dimensions note'],
   ['mountingFit', 'Mounting fit'],
   ['mountingFitComments', 'Mounting fit comments'],
   ['powerFit', 'Power fit'],
@@ -272,6 +286,41 @@ function todayLocal() {
   const pad = n => String(n).padStart(2, '0');
   return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 }
+function toLocalISO(date) {
+  const d = date instanceof Date ? date : new Date();
+  const pad = n => String(Math.trunc(Math.abs(n))).padStart(2, '0');
+  const off = -d.getTimezoneOffset();
+  const sign = off >= 0 ? '+' : '-';
+  const abs = Math.abs(off);
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+    + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds())
+    + sign + pad(Math.floor(abs / 60)) + ':' + pad(abs % 60);
+}
+function isIsoDate(v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v); }
+function systemKey(sys) { return String(sys.systemName || '').trim().toLowerCase(); }
+function recordSnapshot(sys) {
+  return JSON.stringify({ n: sys.systemName, t: sys.type, d: sys.date, details: sys.details });
+}
+function noteRecordEdit(sys, before) {
+  if (recordSnapshot(sys) !== before) sys.updatedAt = toLocalISO(new Date());
+}
+function dateWarnings(sys) {
+  const notes = [];
+  if (!sys) return notes;
+  if (sys.date && sys.date !== todayLocal()) notes.push('This date is not today.');
+  const key = systemKey(sys);
+  if (!key || !sys.date || (sys.type !== 'form_fit' && sys.type !== 'function')) return notes;
+  const pairType = sys.type === 'form_fit' ? 'function' : 'form_fit';
+  const pairs = state.events.filter(e => e.id !== sys.id && e.type === pairType && systemKey(e) === key && e.date);
+  const outOfOrder = sys.type === 'function'
+    ? pairs.some(p => !(sys.date > p.date))
+    : pairs.some(p => !(p.date > sys.date));
+  if (outOfOrder) notes.push('Day 2 date is not after the Day 1 date for this system.');
+  return notes;
+}
+function renderWarningHtml(notes) {
+  return notes.map(n => `<p class="warn">${escapeHtml(n)}</p>`).join('');
+}
 function validDay(v) { return v === 'form_fit' || v === 'function' ? v : null; }
 function eventLabel(type) {
   if (type === 'form_fit') return 'Day 1 Form/Fit';
@@ -295,10 +344,14 @@ function createBlankSession() {
   };
 }
 function createSystem(day) {
+  const now = toLocalISO(new Date());
   return {
     id: uuid(),
     type: validDay(day),
     timestamp: toLocalInputDateTime(new Date()),
+    date: state.meta.date || todayLocal(),
+    createdAt: now,
+    updatedAt: now,
     systemName: '',
     details: emptyDetails(),
   };
@@ -324,6 +377,9 @@ function eventForExport(sys) {
     id: sys.id,
     type: validDay(sys.type),
     timestamp: sys.timestamp,
+    date: sys.date || '',
+    createdAt: sys.createdAt || '',
+    updatedAt: sys.updatedAt || '',
     systemName: String(sys.systemName || '').trim(),
     details: trimDetails(sys.details || {}),
   };
@@ -338,6 +394,9 @@ function normalizeEvent(ev) {
     id: (ev && ev.id) || uuid(),
     type: validDay(ev && ev.type) || validDay(ev && ev.event),
     timestamp: (ev && ev.timestamp) || toLocalInputDateTime(new Date()),
+    date: isIsoDate(ev && ev.date) ? ev.date : '',
+    createdAt: (ev && typeof ev.createdAt === 'string') ? ev.createdAt : '',
+    updatedAt: (ev && typeof ev.updatedAt === 'string') ? ev.updatedAt : '',
     systemName: (ev && ev.systemName) || '',
     details,
   };
@@ -345,6 +404,9 @@ function normalizeEvent(ev) {
 function normalize(parsed) {
   const meta = parsed.meta || {};
   const events = (parsed.events || []).map(ev => normalizeEvent(ev));
+  events.forEach(ev => {
+    if (!ev.date && isIsoDate(meta.date)) ev.date = meta.date;
+  });
   if (events.length === 1) {
     if (!events[0].systemName && meta.systemName) events[0].systemName = meta.systemName;
     if (!events[0].type) events[0].type = validDay(meta.event);
@@ -395,8 +457,13 @@ function readSetupIntoState() {
   const day = validDay(getSegmentValue('setupEventDay'));
   const sys = activeSystem();
   if (sys) {
+    const before = recordSnapshot(sys);
     if (nameEl) sys.systemName = nameEl.value;
     if (day) sys.type = day;
+    const dateEl = document.getElementById('setupRecordDate');
+    const dateWrap = document.getElementById('setupRecordDateWrap');
+    if (dateEl && dateWrap && !dateWrap.classList.contains('hidden')) sys.date = dateEl.value;
+    noteRecordEdit(sys, before);
     state.meta.systemName = sys.systemName.trim();
     state.meta.event = sys.type;
   } else if (nameEl) {
@@ -416,12 +483,23 @@ function bindSetup() {
     b.classList.toggle('active', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
+  const wrap = document.getElementById('setupRecordDateWrap');
+  const dateEl = document.getElementById('setupRecordDate');
+  if (wrap && dateEl) {
+    wrap.classList.toggle('hidden', !sys);
+    dateEl.value = sys ? (sys.date || '') : '';
+    const warn = document.getElementById('setupDateWarnings');
+    if (warn) warn.innerHTML = sys ? renderWarningHtml(dateWarnings(sys)) : '';
+  }
 }
 function readFormIntoActive() {
   const sys = activeSystem();
   if (!sys) return;
+  const before = recordSnapshot(sys);
   const name = document.getElementById('formSystemName');
   if (name) sys.systemName = name.value;
+  const recordDate = document.getElementById('formRecordDate');
+  if (recordDate) sys.date = recordDate.value;
   const day = validDay(getSegmentValue('formEventDay'));
   if (day) sys.type = day;
   const d = sys.details;
@@ -436,8 +514,17 @@ function readFormIntoActive() {
     const mode = getSegmentValue('operationMode');
     d.operationMode = mode === 'user_operated' || mode === 'autonomous' || mode === 'other' ? mode : null;
   }
+  noteRecordEdit(sys, before);
   state.meta.systemName = sys.systemName.trim();
   state.meta.event = sys.type;
+}
+function refreshDateWarnings() {
+  const sys = activeSystem();
+  const html = sys ? renderWarningHtml(dateWarnings(sys)) : '';
+  const formWarn = document.getElementById('dateWarnings');
+  if (formWarn) formWarn.innerHTML = html;
+  const setupWarn = document.getElementById('setupDateWarnings');
+  if (setupWarn && currentScreen === 'setup') setupWarn.innerHTML = html;
 }
 
 function paintScreen(screen) {
@@ -580,9 +667,10 @@ function renderSystems() {
     <button class="event-item${sys.id === state.activeSystemId ? ' active-card' : ''}" type="button" data-open-system="${escapeAttr(sys.id)}">
       <div class="event-head">
         <strong>${escapeHtml(sys.systemName.trim() || 'Untitled system')}</strong>
-        <time>${escapeHtml(eventLabel(sys.type) || 'Day not set')}</time>
+        <time>${escapeHtml([sys.date, eventLabel(sys.type) || 'Day not set'].filter(Boolean).join(' · '))}</time>
       </div>
       <p>${escapeHtml(statusLine(sys))}</p>
+      ${dateWarnings(sys).map(n => `<span class="warn">${escapeHtml(n)}</span>`).join('')}
     </button>
   `).join('')}</div>`;
   els.systemsContainer.querySelectorAll('[data-open-system]').forEach(btn => {
@@ -601,7 +689,7 @@ function renderSummary() {
     ['Date', state.meta.date],
     ['Systems', String(state.events.length)],
   ];
-  const rows = state.events.map(sys => `<div><span>${escapeHtml((sys.systemName || '').trim() || 'Untitled system')}</span><span>${escapeHtml((eventLabel(sys.type) || 'Day not set') + ' · ' + statusLine(sys))}</span></div>`);
+  const rows = state.events.map(sys => `<div><span>${escapeHtml((sys.systemName || '').trim() || 'Untitled system')}</span><span>${escapeHtml([sys.date, eventLabel(sys.type) || 'Day not set', statusLine(sys)].filter(Boolean).join(' · '))}</span></div>`);
   els.summaryBlock.innerHTML = head.map(([k, v]) => `<div><span>${escapeHtml(k)}</span><span>${escapeHtml(v || '—')}</span></div>`).join('')
     + rows.join('')
     + '<p class="hint">Export sends every open system. On a checklist, Export this system sends one record to hand off.</p>';
@@ -610,8 +698,9 @@ function renderSummary() {
 function renderInput(id, label, value, placeholder) {
   return `<div class="field"><label for="${id}">${escapeHtml(label)}</label><input id="${id}" value="${escapeAttr(value || '')}" placeholder="${escapeAttr(placeholder || '')}" autocomplete="off"></div>`;
 }
-function renderArea(id, label, value) {
-  return `<div class="field"><label for="${id}">${escapeHtml(label)}</label><textarea id="${id}">${escapeHtml(value || '')}</textarea></div>`;
+function renderArea(id, label, value, fail) {
+  const prompt = fail ? '<p class="fail-prompt">Add a note on what failed (optional).</p>' : '';
+  return `<div class="field${fail ? ' fail-note' : ''}"><label for="${id}">${escapeHtml(label)}</label><textarea id="${id}">${escapeHtml(value || '')}</textarea>${prompt}</div>`;
 }
 function renderDaySegment(name, value) {
   const btn = (val, label) => {
@@ -633,13 +722,15 @@ function renderTri(name, value, aria, labels) {
   }).join('')}</div>`;
 }
 function renderCheck(title, prompt, triKey, value, commentKey, comment, extra, labels) {
-  return `<div class="check"><h3>${escapeHtml(title)}</h3><p class="prompt">${escapeHtml(prompt)}</p>${renderTri(triKey, value, title, labels)}${extra || ''}${renderArea(commentKey, 'Comments', comment)}</div>`;
+  return `<div class="check"><h3>${escapeHtml(title)}</h3><p class="prompt">${escapeHtml(prompt)}</p>${renderTri(triKey, value, title, labels)}${extra || ''}${renderArea(commentKey, 'Comments', comment, value === false)}</div>`;
 }
 function renderFormFit(d) {
   return [
     '<p class="legend">Pass means the statement is true. Fail means it is not. Not observed means it was not checked or not seen, and is the starting state.</p>',
     renderInput('weight', 'Weight', d.weight, 'e.g. 4 kg'),
+    renderInput('weightNote', 'Weight note', d.weightNote, 'e.g. estimated, includes case'),
     renderInput('dimensions', 'Dimensions', d.dimensions, 'e.g. 30 x 20 x 10 cm'),
+    renderInput('dimensionsNote', 'Dimensions note', d.dimensionsNote, 'e.g. estimated, includes case'),
     renderCheck('Mounting fit', 'System fits the USV and comes with the needed mounting hardware. It does not rely on improvised mounting.', 'mountingFit', d.mountingFit, 'mountingFitComments', d.mountingFitComments),
     renderCheck('Power fit', 'Fits USV power requirements (connectors fit, wires are long enough, has an internal battery).', 'powerFit', d.powerFit, 'powerFitComments', d.powerFitComments, renderInput('powerRequirement', 'Vendor-supplied power requirement', d.powerRequirement, 'e.g. 12 V, 2 A')),
     renderCheck('Fit with other attached systems', 'Enough power sources for all systems if this one is added, and enough mounting space if 5 sensors are added in parallel.', 'otherSystemsFit', d.otherSystemsFit, 'otherSystemsFitComments', d.otherSystemsFitComments),
@@ -660,7 +751,7 @@ function renderFunction(d) {
     '<p class="legend">Pass means the statement is true. Fail means it is not. Not observed means it was not checked or not seen, and is the starting state. Claims uses Meets / Does not meet / Not observed.</p>',
     renderArea('vendorDescription', 'Vendor system description', d.vendorDescription),
     renderArea('vendorTestPlan', 'Vendor test plan / method', d.vendorTestPlan),
-    `<div class="check"><h3>How the system operates</h3><p class="prompt">System is:</p>${renderMode(d.operationMode)}<div class="field${otherHidden}" id="operationModeDetailWrap"><label for="operationModeDetail">Describe other</label><input id="operationModeDetail" value="${escapeAttr(d.operationModeDetail || '')}" autocomplete="off"></div>${renderArea('operationModeComments', 'Comments', d.operationModeComments)}</div>`,
+    `<div class="check"><h3>How the system operates</h3><p class="prompt">System is:</p>${renderMode(d.operationMode)}<div class="field${otherHidden}" id="operationModeDetailWrap"><label for="operationModeDetail">Describe other</label><input id="operationModeDetail" value="${escapeAttr(d.operationModeDetail || '')}" autocomplete="off"></div>${renderArea('operationModeComments', 'Comments', d.operationModeComments, false)}</div>`,
     renderCheck('Benchtop power', 'During the benchtop demo, the system operates on its own power source without issues.', 'benchPower', d.benchPower, 'benchPowerComments', d.benchPowerComments),
     renderCheck('Bugs, glitches, or failures', 'No system bugs, glitches, or failures during the demo.', 'noBugs', d.noBugs, 'noBugsComments', d.noBugsComments),
     renderCheck('Extra integration', 'System does not require additional integration, software, or hardware to operate with the USV.', 'noExtraIntegration', d.noExtraIntegration, 'noExtraIntegrationComments', d.noExtraIntegrationComments),
@@ -679,7 +770,9 @@ function renderForm() {
   const d = sys.details;
   const parts = [
     `<div class="field"><label for="formSystemName">System / vendor</label><input id="formSystemName" value="${escapeAttr(sys.systemName || '')}" autocomplete="off"></div>`,
+    `<div class="field"><label for="formRecordDate">Date</label><input id="formRecordDate" type="date" value="${escapeAttr(sys.date || '')}"><div id="dateWarnings">${renderWarningHtml(dateWarnings(sys))}</div></div>`,
     renderDaySegment('formEventDay', sys.type),
+    `<div class="field"><label for="testConditions">Test conditions</label><textarea id="testConditions" placeholder="e.g. day or night, weather or sea state, platform or hull ID, deviations, photo filenames">${escapeHtml(d.testConditions || '')}</textarea><div class="btnrow" style="margin-top:0.5rem"><button class="btn secondary" type="button" id="copyConditionsBtn">Copy from previous</button><button class="btn secondary" type="button" id="applyConditionsBtn">Apply to all</button></div><p class="hint" id="conditionsHint"></p></div>`,
   ];
   if (sys.type === 'form_fit') parts.push(renderFormFit(d));
   else if (sys.type === 'function') parts.push(renderFunction(d));
@@ -764,14 +857,19 @@ function flatFromSystem(sys, ctx) {
     missionId: ctx.missionId || '',
     eventId: sys.id || '',
     timestamp: sys.timestamp || '',
+    createdAt: sys.createdAt || '',
+    updatedAt: sys.updatedAt || '',
     sessionUpdatedAt: ctx.updatedAt || '',
     dataCollector: ctx.dataCollector || '',
-    date: ctx.date || '',
+    date: sys.date || ctx.date || '',
     type: sys.type || '',
     eventLabel: eventLabel(sys.type),
     systemName: String(sys.systemName || '').trim(),
+    testConditions: String(d.testConditions || '').trim(),
     weight: text(isForm, d.weight),
+    weightNote: text(isForm, d.weightNote),
     dimensions: text(isForm, d.dimensions),
+    dimensionsNote: text(isForm, d.dimensionsNote),
     mountingFit: tri(isForm, d.mountingFit),
     mountingFitComments: text(isForm, d.mountingFitComments),
     powerFit: tri(isForm, d.powerFit),
@@ -835,8 +933,50 @@ function buildCsv(rows) {
   return '\uFEFF' + [header, ...lines].join('\r\n');
 }
 function fileBase(sys) {
-  const parts = ['payload-eval', state.meta.date, sys ? sys.type : '', sys ? sys.systemName : ''].map(slug).filter(Boolean);
+  const parts = ['payload-eval', (sys && sys.date) || state.meta.date, sys ? sys.type : '', sys ? sys.systemName : ''].map(slug).filter(Boolean);
   return parts.join('_') || 'payload-eval';
+}
+function previousRecord(sys) {
+  const others = state.events.filter(e => e.id !== sys.id);
+  if (!others.length) return null;
+  const rank = e => e.updatedAt || e.createdAt || e.timestamp || '';
+  return others.slice().sort((a, b) => String(rank(b)).localeCompare(String(rank(a))))[0];
+}
+function copyConditionsFromPrevious() {
+  readFormIntoActive();
+  const sys = activeSystem();
+  if (!sys) return;
+  const prev = previousRecord(sys);
+  if (!prev) {
+    renderForm();
+    const hint = document.getElementById('conditionsHint');
+    if (hint) hint.textContent = 'No previous record.';
+    return;
+  }
+  const before = recordSnapshot(sys);
+  sys.details.testConditions = prev.details.testConditions || '';
+  noteRecordEdit(sys, before);
+  renderForm();
+  const hint = document.getElementById('conditionsHint');
+  if (hint) hint.textContent = 'Copied from ' + ((prev.systemName || '').trim() || 'the previous record') + '.';
+  autosave();
+}
+function applyConditionsToAll() {
+  readFormIntoActive();
+  const sys = activeSystem();
+  if (!sys) return;
+  const text = sys.details.testConditions || '';
+  let changed = 0;
+  state.events.forEach(e => {
+    if ((e.details.testConditions || '') === text) return;
+    e.details.testConditions = text;
+    e.updatedAt = toLocalISO(new Date());
+    changed += 1;
+  });
+  renderForm();
+  const hint = document.getElementById('conditionsHint');
+  if (hint) hint.textContent = changed ? 'Applied to ' + changed + ' other record' + (changed === 1 ? '' : 's') + '.' : 'Every record already has these conditions.';
+  autosave();
 }
 function slug(s) {
   return String(s || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
@@ -915,9 +1055,11 @@ els.setupCard.addEventListener('click', e => {
   readSetupIntoState();
   autosave();
 });
-els.setupCard.addEventListener('input', () => { readSetupIntoState(); autosave(); });
-els.setupCard.addEventListener('change', () => { readSetupIntoState(); autosave(); });
+els.setupCard.addEventListener('input', () => { readSetupIntoState(); refreshDateWarnings(); autosave(); });
+els.setupCard.addEventListener('change', () => { readSetupIntoState(); refreshDateWarnings(); autosave(); });
 els.eventFormFields.addEventListener('click', e => {
+  if (e.target.closest('#copyConditionsBtn')) { copyConditionsFromPrevious(); return; }
+  if (e.target.closest('#applyConditionsBtn')) { applyConditionsToAll(); return; }
   const btn = e.target.closest('button[data-value]');
   if (!btn) return;
   const seg = btn.closest('[data-segment]');
@@ -932,10 +1074,11 @@ els.eventFormFields.addEventListener('click', e => {
     if (wrap) wrap.classList.toggle('hidden', btn.dataset.value !== 'other');
   }
   readFormIntoActive();
-  if (seg.dataset.segment === 'formEventDay') renderForm();
+  if (seg.dataset.segment === 'formEventDay' || TRI_KEYS.includes(seg.dataset.segment)) renderForm();
+  else refreshDateWarnings();
   autosave();
 });
-els.eventFormFields.addEventListener('input', () => { readFormIntoActive(); autosave(); });
+els.eventFormFields.addEventListener('input', () => { readFormIntoActive(); refreshDateWarnings(); autosave(); });
 
 hydrate();
 </script>

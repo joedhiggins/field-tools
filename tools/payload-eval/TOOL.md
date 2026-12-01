@@ -10,12 +10,12 @@
 
 ## Session vs system
 
-A file is one collector's working set for one calendar date. Several systems can be open in that file. Collector and date stay on `meta`. Event day and system name live on each event so switching systems does not relabel the others. `meta.event` and `meta.systemName` mirror whichever system was active at the last save. Review uses the event, and falls back to meta only when the event field is empty.
+A file is one collector's working set. Several systems can be open in that file. Collector name stays on `meta`. `meta.date` is only the default copied onto a system when that record is created. After that, each record keeps its own date. Event day and system name live on each event so switching systems does not relabel the others. `meta.event` and `meta.systemName` mirror whichever system was active at the last save. Review uses the event, and falls back to meta only when the event field is empty.
 
 | Paper fact | Field |
 |---|---|
 | Collector name / initials | `meta.dataCollector` |
-| Date (defaults to today, local calendar date) | `meta.date` |
+| Date | `events[].date` (local calendar date, defaults to today, or to `meta.date` when the record is created). Editable per record. |
 | Event: Day 1 Form/Fit or Day 2 Function | `events[].type` is `form_fit` or `function` |
 | System / vendor (free text) | `events[].systemName` |
 
@@ -32,7 +32,9 @@ Pass means the statement is true. Fail means it is not. Not observed means it wa
 | Paper item | Field | Values |
 |---|---|---|
 | Weight | `details.weight` | text |
+| Weight note (optional, for example estimated or includes case) | `details.weightNote` | text |
 | Dimensions | `details.dimensions` | text |
+| Dimensions note (optional) | `details.dimensionsNote` | text |
 | Mounting fit: fits the USV, includes needed mounting hardware, no improvised mounting | `details.mountingFit` | `true` Pass, `false` Fail, `null` Not observed |
 | Mounting fit comments | `details.mountingFitComments` | text |
 | Power fit: connectors fit, wires are long enough, internal battery present when the system has one | `details.powerFit` | tri-state, same as above |
@@ -43,6 +45,7 @@ Pass means the statement is true. Fail means it is not. Not observed means it wa
 | No wiring-harness incompatibilities and no incompatibilities with other systems used in parallel | `details.harnessCompat` | tri-state. Pass means no incompatibility |
 | Comments | `details.harnessCompatComments` | text |
 | Other observations / notes | `details.otherObservations` | long text |
+| Test conditions (optional, both days) | `details.testConditions` | long text. Placeholder suggests day or night, weather or sea state, platform or hull ID, deviations, and photo filenames. Copy from the previous record, or apply the open record to every record in the file. |
 
 ### Day 2 `function`
 
@@ -70,7 +73,15 @@ Pass means the statement is true. Fail means it is not. Not observed means it wa
 
 `operationMode: null` means the choice was not made. That is separate from Other.
 
-Day 2 fields on a Day 1 row are omitted (blank in CSV), not stored as Not observed. The question was not on that form.
+Day 2 fields on a Day 1 row are omitted (blank in CSV), not stored as Not observed. The question was not on that form. Test conditions are on both days.
+
+When a pass/fail item is Fail, or claims are Does not meet, the comments box is highlighted and the form asks for a note. The note stays optional. Saving and export are never blocked.
+
+A record whose date is not today shows a warning. If a Day 1 record and a Day 2 record share a system name (ignoring case and surrounding spaces) and the Day 2 date is not after the Day 1 date, both records show a warning. Warnings do not block saving or export.
+
+## Timestamps
+
+`events[].createdAt` is set once, when the record is created. `events[].updatedAt` changes on each edit of that record. Both are ISO 8601 with the device's local offset, such as `2026-12-01T21:15:00-05:00`. An older export that omits them still imports. Those CSV cells stay blank. A missing `events[].date` falls back to `meta.date` for the Date column only.
 
 ## Collector
 
@@ -85,7 +96,7 @@ Day 2 fields on a Day 1 row are omitted (blank in CSV), not stored as Not observ
 
 Flattens each event with parent `meta` and `sourceFile`. Default sort is `timestamp` ascending, then system name.
 
-**CSV shape:** wide, one row per system per event day. Column order is fixed so Excel headers do not shift. Day 1 columns are blank on Day 2 rows and the reverse. UTF-8 BOM, CRLF, every cell quoted. A cell that starts with `=`, `+`, `-`, `@`, or a tab is prefixed with an apostrophe so Excel does not treat it as a formula.
+**CSV shape:** wide, one row per system per event day. The Date column is that record's `events[].date` (or `meta.date` when an older file has no record date). Created and Updated are `events[].createdAt` and `events[].updatedAt`. Test conditions, weight note, and dimensions note are their own columns. Column order is fixed so Excel headers do not shift. Day 1 columns are blank on Day 2 rows and the reverse. UTF-8 BOM, CRLF, every cell quoted. A cell that starts with `=`, `+`, `-`, `@`, or a tab is prefixed with an apostrophe so Excel does not treat it as a formula.
 
 Same `missionId` + `sourceFile` imports once (a newer `updatedAt` replaces that file). The same `missionId` + event `id` from a second filename keeps the newer session and drops the older row.
 
@@ -111,10 +122,16 @@ This page reads `schemaVersion` 1. It does not read a later version.
       "id": "22222222-2222-4222-8222-222222222222",
       "type": "form_fit",
       "timestamp": "2026-12-01T09:30",
+      "date": "2026-12-01",
+      "createdAt": "2026-12-01T09:30:00-05:00",
+      "updatedAt": "2026-12-01T09:40:00-05:00",
       "systemName": "Example payload A",
       "details": {
         "weight": "4 kg",
+        "weightNote": "includes case",
         "dimensions": "30 x 20 x 10 cm",
+        "dimensionsNote": "",
+        "testConditions": "Daylight, calm water",
         "mountingFit": true,
         "mountingFitComments": "Hardware was in the case.",
         "powerFit": null,
@@ -146,10 +163,14 @@ This page reads `schemaVersion` 1. It does not read a later version.
       "id": "33333333-3333-4333-8333-333333333333",
       "type": "function",
       "timestamp": "2026-12-01T21:10",
+      "date": "2026-12-02",
+      "createdAt": "2026-12-02T21:05:00-05:00",
+      "updatedAt": "2026-12-02T21:15:00-05:00",
       "systemName": "Example payload B",
       "details": {
         "weight": "",
         "dimensions": "",
+        "testConditions": "Night, light chop",
         "mountingFit": null,
         "mountingFitComments": "",
         "powerFit": null,
