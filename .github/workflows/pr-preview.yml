@@ -12,9 +12,13 @@ permissions:
   contents: write
   pull-requests: write
 
+# Same group as deploy-main.yml, not one group per PR. Preview deploy and
+# preview cleanup both push gh-pages; a per-PR group lets them run beside
+# the production deploy and overwrite it. cancel-in-progress is false so
+# this workflow does not cancel an in-progress main deploy.
 concurrency:
-  group: pr-preview-${{ github.event.number }}
-  cancel-in-progress: true
+  group: gh-pages-deploy
+  cancel-in-progress: false
 
 jobs:
   preview:
