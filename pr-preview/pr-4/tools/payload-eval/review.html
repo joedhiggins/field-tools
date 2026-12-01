@@ -132,19 +132,24 @@ tbody tr:hover{background:var(--color-surface-offset);}
 const THEME_KEY = 'payloadEvalTheme';
 const TRI_KEYS = ['mountingFit','powerFit','otherSystemsFit','harnessCompat','benchPower','noBugs','noExtraIntegration','meetsClaims'];
 const PASS_FAIL_KEYS = ['mountingFit','powerFit','otherSystemsFit','harnessCompat','benchPower','noBugs','noExtraIntegration'];
-const TEXT_KEYS = ['weight','dimensions','mountingFitComments','powerRequirement','powerFitComments','otherSystemsFitComments','harnessCompatComments','otherObservations','vendorDescription','vendorTestPlan','operationModeDetail','operationModeComments','benchPowerComments','noBugsComments','noExtraIntegrationComments','meetsClaimsComments','vendorExplanation','observationsFeedback'];
+const TEXT_KEYS = ['weight','weightNote','dimensions','dimensionsNote','testConditions','mountingFitComments','powerRequirement','powerFitComments','otherSystemsFitComments','harnessCompatComments','otherObservations','vendorDescription','vendorTestPlan','operationModeDetail','operationModeComments','benchPowerComments','noBugsComments','noExtraIntegrationComments','meetsClaimsComments','vendorExplanation','observationsFeedback'];
 const CSV_COLUMNS = [
   ['sourceFile', 'Source file'],
   ['missionId', 'Session id'],
   ['eventId', 'System record id'],
   ['timestamp', 'Last saved'],
+  ['createdAt', 'Created'],
+  ['updatedAt', 'Updated'],
   ['sessionUpdatedAt', 'Session updated'],
   ['dataCollector', 'Collector'],
   ['date', 'Date'],
   ['eventLabel', 'Event day'],
   ['systemName', 'System'],
+  ['testConditions', 'Test conditions'],
   ['weight', 'Weight'],
+  ['weightNote', 'Weight note'],
   ['dimensions', 'Dimensions'],
+  ['dimensionsNote', 'Dimensions note'],
   ['mountingFit', 'Mounting fit'],
   ['mountingFitComments', 'Mounting fit comments'],
   ['powerFit', 'Power fit'],
@@ -231,14 +236,19 @@ function flatFromSystem(sys, ctx) {
     missionId: ctx.missionId || '',
     eventId: sys.id || '',
     timestamp: sys.timestamp || '',
+    createdAt: sys.createdAt || '',
+    updatedAt: sys.updatedAt || '',
     sessionUpdatedAt: ctx.updatedAt || '',
     dataCollector: ctx.dataCollector || '',
-    date: ctx.date || '',
+    date: sys.date || ctx.date || '',
     type: sys.type || '',
     eventLabel: eventLabel(sys.type),
     systemName: String(sys.systemName || '').trim(),
+    testConditions: String(d.testConditions || '').trim(),
     weight: text(isForm, d.weight),
+    weightNote: text(isForm, d.weightNote),
     dimensions: text(isForm, d.dimensions),
+    dimensionsNote: text(isForm, d.dimensionsNote),
     mountingFit: tri(isForm, d.mountingFit),
     mountingFitComments: text(isForm, d.mountingFitComments),
     powerFit: tri(isForm, d.powerFit),
@@ -273,6 +283,9 @@ function flatFromEvent(session, ev) {
     id: ev.id || '',
     type: validDay(ev.type) || (only ? validDay(meta.event) : null),
     timestamp: ev.timestamp || '',
+    date: typeof ev.date === 'string' ? ev.date : '',
+    createdAt: typeof ev.createdAt === 'string' ? ev.createdAt : '',
+    updatedAt: typeof ev.updatedAt === 'string' ? ev.updatedAt : '',
     systemName: ev.systemName || (only ? (meta.systemName || '') : ''),
     details: ev.details || {},
   }, {
@@ -417,8 +430,8 @@ function tristateMatch(value, filterVal) {
 }
 function searchBlob(e) {
   const bits = [
-    e.sourceFile, e.dataCollector, e.date, e.eventLabel, e.systemName,
-    e.weight, e.dimensions, e.powerRequirement, e.otherObservations,
+    e.sourceFile, e.dataCollector, e.date, e.eventLabel, e.systemName, e.testConditions,
+    e.weight, e.weightNote, e.dimensions, e.dimensionsNote, e.powerRequirement, e.otherObservations,
     e.vendorDescription, e.vendorTestPlan, e.operationModeDetail, e.vendorExplanation, e.observationsFeedback,
     e.mountingFitComments, e.powerFitComments, e.otherSystemsFitComments, e.harnessCompatComments,
     e.operationModeComments, e.benchPowerComments, e.noBugsComments, e.noExtraIntegrationComments, e.meetsClaimsComments,
@@ -504,9 +517,12 @@ function checksCell(e) {
 function notesLine(e) {
   const parts = [];
   const add = (label, v) => { if (v) parts.push(label ? label + ': ' + v : v); };
+  if (e.testConditions) add('Conditions', e.testConditions);
   if (e.type === 'form_fit') {
     add('Weight', e.weight);
+    add('Weight note', e.weightNote);
     add('Size', e.dimensions);
+    add('Size note', e.dimensionsNote);
     add('Power req', e.powerRequirement);
     add('Mount', e.mountingFitComments);
     add('Power', e.powerFitComments);
