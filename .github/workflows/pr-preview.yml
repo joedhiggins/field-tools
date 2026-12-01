@@ -36,12 +36,15 @@ jobs:
       # The closed run is not in the deploy queue, so it cannot cancel an
       # in-flight publish. Wait until that publish finishes, then remove.
       # Other closed runs are titled "[closed] ..." and are ignored so two
-      # cleanups cannot wait on each other.
+      # cleanups cannot wait on each other. A reopen while this waits starts
+      # a new publish; removal runs only if the PR is still closed afterwards.
       - name: Wait for in-flight preview publishes
+        id: wait
         if: github.event.action == 'closed'
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR_NUMBER: ${{ github.event.number }}
         run: |
           set -euo pipefail
           deadline=$(( $(date +%s) + 1800 ))
@@ -64,6 +67,13 @@ jobs:
             if (( active == 0 )); then
               quiet=$((quiet + 1))
               if (( quiet >= 2 )); then
+                state=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq .state)
+                if [ "$state" != "closed" ]; then
+                  echo "PR #${PR_NUMBER} is ${state}; leaving the preview in place"
+                  echo "remove=false" >> "$GITHUB_OUTPUT"
+                  exit 0
+                fi
+                echo "remove=true" >> "$GITHUB_OUTPUT"
                 echo "no in-flight preview publish for ${HEAD_BRANCH}"
                 exit 0
               fi
@@ -96,6 +106,7 @@ jobs:
             ./ _site/
 
       - name: Deploy or remove preview
+        if: github.event.action != 'closed' || steps.wait.outputs.remove == 'true'
         uses: rossjrw/pr-preview-action@v1.8.2
         with:
           source-dir: _site
