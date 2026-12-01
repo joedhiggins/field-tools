@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-08-28",
+  "updatedAt": "2026-12-01",
   "tools": [
     {
       "id": "radio",
@@ -20,6 +20,16 @@
       "links": [
         { "label": "Collector", "href": "tools/mission/collector.html", "role": "producer" },
         { "label": "Review", "href": "tools/mission/review.html", "role": "consumer" }
+      ]
+    },
+    {
+      "id": "payload-eval",
+      "title": "Payload Evaluation",
+      "summary": "Score sensor and payload systems for form, fit, and function on an uncrewed surface vehicle. Each system record has its own date, and review merges exports into one spreadsheet.",
+      "folder": "tools/payload-eval",
+      "links": [
+        { "label": "Collector", "href": "tools/payload-eval/collector.html", "role": "producer" },
+        { "label": "Review", "href": "tools/payload-eval/review.html", "role": "consumer" }
       ]
     }
   ]
