@@ -24,7 +24,7 @@ GitHub Pages serves this site from the **`gh-pages`** branch at **`/`** (root).
 
 - A push to `main` publishes the site to the root of `gh-pages`. The same workflow can be run by hand (`workflow_dispatch`). It leaves `pr-preview/` in place and rebases onto `gh-pages`, so open previews stay up.
 - A pull request from a branch in this repo is published under `pr-preview/pr-<number>/` and that folder is removed when the PR closes. Fork pull requests are skipped. The workflow posts a sticky comment with the preview URL: `https://joedhiggins.github.io/field-tools/pr-preview/pr-<number>/`.
-- Those writes share one queue (`gh-pages-deploy`) and run one at a time. On a merge, production publish and preview cleanup wait for each other, so cleanup cannot push a stale tree over the new site.
+- Production publishes on its own queue, so a preview run cannot cancel it. Preview deploys for one PR share a queue; closing the PR uses a separate queue so a new push cannot cancel the removal. Those publishes can run at the same time. They rebase onto `gh-pages` instead of force-pushing, so removing a preview only deletes that folder.
 - Page links are relative (`tools/catalog.json`, `brief.html`, and the catalog `href`s), so the same files work at the site root and under a preview subfolder.
 - Deploys omit `.github`, `.cursor`, `docs`, `briefs`, and `AGENTS.md`. `.nojekyll` is published so Pages serves the HTML as static files.
 

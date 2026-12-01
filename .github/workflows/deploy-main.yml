@@ -9,12 +9,12 @@ on:
 permissions:
   contents: write
 
-# Shared with pr-preview.yml. Every run that pushes gh-pages uses this group
-# so production publish, preview deploy, and preview cleanup cannot overlap.
-# cancel-in-progress is false so a new run waits instead of canceling the
-# run that is already pushing.
+# Own queue, not shared with PR previews. Actions keeps a single pending run
+# per group and drops the previous waiter. A preview cleanup queued here would
+# replace this deploy. A newer push to main may replace an older pending
+# production run; the one already pushing is left running.
 concurrency:
-  group: gh-pages-deploy
+  group: gh-pages-main
   cancel-in-progress: false
 
 jobs:
@@ -45,9 +45,11 @@ jobs:
           folder: _site
           branch: gh-pages
           clean: true
-          # JamesIves `force` defaults to true (`git push --force`). false
-          # fetches and rebases onto gh-pages instead of overwriting it.
-          # clean-exclude is an rsync --delete filter, independent of force,
-          # so files under pr-preview/ are left in place.
+          # `force` defaults to true (`git push --force`). false fetches and
+          # rebases onto gh-pages instead of overwriting it. clean-exclude is
+          # an rsync --delete filter, so this commit does not touch pr-preview/.
+          # attempt-limit defaults to 3 push/rebase retries; previews can push
+          # the same branch at the same time.
           clean-exclude: pr-preview/
           force: false
+          attempt-limit: 10
