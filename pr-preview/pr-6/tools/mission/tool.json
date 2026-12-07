@@ -1,0 +1,8 @@
+{
+  "id": "mission",
+  "title": "Mission collection",
+  "summary": "Field event log for communications, geofence alerts, route points, PLI issues, and mission markers.",
+  "producer": "collector.html",
+  "consumer": "review.html",
+  "schemaVersion": 2
+}
