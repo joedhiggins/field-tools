@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-01",
+  "tools": [
+    {
+      "id": "radio",
+      "title": "Radio comms",
+      "summary": "Log radio calls, acknowledgements, tech failures, and mission markers during a session. Merge and filter those session files afterward.",
+      "folder": "tools/radio",
+      "links": [
+        { "label": "Collector", "href": "tools/radio/collector.html", "role": "producer" },
+        { "label": "Review", "href": "tools/radio/review.html", "role": "consumer" }
+      ]
+    },
+    {
+      "id": "mission",
+      "title": "Mission collection",
+      "summary": "Field event log for communications, geofence alerts, route points, PLI issues, and related mission markers. Companion review table for merged sessions.",
+      "folder": "tools/mission",
+      "links": [
+        { "label": "Collector", "href": "tools/mission/collector.html", "role": "producer" },
+        { "label": "Review", "href": "tools/mission/review.html", "role": "consumer" }
+      ]
+    },
+    {
+      "id": "payload-eval",
+      "title": "Payload Evaluation",
+      "summary": "Score sensor and payload systems for form, fit, and function on an uncrewed surface vehicle. Each system record has its own date, and review merges exports into one spreadsheet.",
+      "folder": "tools/payload-eval",
+      "links": [
+        { "label": "Collector", "href": "tools/payload-eval/collector.html", "role": "producer" },
+        { "label": "Review", "href": "tools/payload-eval/review.html", "role": "consumer" }
+      ]
+    }
+  ]
+}
