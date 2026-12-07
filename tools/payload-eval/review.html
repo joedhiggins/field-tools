@@ -677,7 +677,9 @@ function openRecord(row, btn) {
   const day = row.eventLabel || 'Day not set';
   els.recordTitle.textContent = name + ' · ' + day;
   els.recordBody.innerHTML = renderRecordDetail(row);
+  els.recordBody.scrollTop = 0;
   if (!els.recordDialog.open) els.recordDialog.showModal();
+  els.recordBody.scrollTop = 0;
   els.recordClose.focus();
 }
 function renderTable(filtered) {
