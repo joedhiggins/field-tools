@@ -102,6 +102,8 @@ Same `missionId` + `sourceFile` imports once (a newer `updatedAt` replaces that 
 
 Filters: event day, collector, system, date, operation mode, and every tri-state including claims. Tri-state choices are Any / Pass / Fail / Not observed (claims: Any / Meets / Does not meet / Not observed). A Day 2 row does not match a Day 1 Not observed filter.
 
+Each results row has a More button. It opens the full record in a dialog: collector, system, event day, date, created and updated times, last saved, source file, and test conditions, then that day's fields. Each check is shown with its Pass, Fail, or Not observed result beside its own comment. Text is not cut off, and line breaks are kept. Close it with Close, Esc, or a click on the backdrop. The Notes column stays a 240-character preview. Day 2 items in that preview have a short label (mode, mode note, description, test plan, each check comment, vendor note, and feedback).
+
 This page reads `schemaVersion` 1. It does not read a later version.
 
 ## Example
@@ -210,4 +212,4 @@ This page reads `schemaVersion` 1. It does not read a later version.
 3. Add a second system, switch back to the first, and confirm those answers are still there.
 4. Set the second system to Day 2 Function. Choose how it operates. Mark benchtop power and the bug and integration items. Set claims to Meets or Does not meet.
 5. Export that system (or the whole file) and send the JSON.
-6. On the review page, drop in more than one collector file. Confirm one row per system per day, then download CSV.
+6. On the review page, drop in more than one collector file. Confirm one row per system per day. Open More on a row to read the full comments, then download CSV.

@@ -1,7 +1,8 @@
 <!--
   Payload Evaluation review.
   Import collector JSON, flatten each system with parent meta and sourceFile,
-  and export one wide CSV row per system per event day. See TOOL.md.
+  and export one wide CSV row per system per event day. More opens the full
+  record. See TOOL.md.
 -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
@@ -70,9 +71,35 @@ select[multiple]{min-height:108px;}
 .summary-strip{display:flex;gap:var(--space-2);flex-wrap:wrap;font-size:var(--text-sm);color:var(--color-text-muted);}
 .pill{background:var(--color-surface-2);border:1px solid var(--color-border);border-radius:var(--radius-full);padding:.35rem .7rem;}
 table{width:100%;border-collapse:collapse;font-size:var(--text-sm);}
-thead th{text-align:left;font-size:var(--text-xs);text-transform:uppercase;letter-spacing:.03em;color:var(--color-text-muted);padding:.55rem .6rem;border-bottom:1px solid var(--color-divider);position:sticky;top:0;background:var(--color-surface);cursor:pointer;white-space:nowrap;}
+thead th{text-align:left;font-size:var(--text-xs);text-transform:uppercase;letter-spacing:.03em;color:var(--color-text-muted);padding:.55rem .6rem;border-bottom:1px solid var(--color-divider);position:sticky;top:0;background:var(--color-surface);cursor:pointer;white-space:nowrap;z-index:2;}
 tbody td{padding:.55rem .6rem;border-bottom:1px solid var(--color-divider);vertical-align:top;}
 tbody tr:hover{background:var(--color-surface-offset);}
+.more-col{position:sticky;left:0;background:var(--color-surface);z-index:1;width:1%;white-space:nowrap;box-shadow:1px 0 0 var(--color-divider);}
+thead th.more-col{z-index:3;cursor:default;}
+tbody tr:hover .more-col{background:var(--color-surface-offset);}
+.more-btn{padding:0.4rem 0.75rem;min-width:44px;}
+.btn:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px;}
+.record-dialog-body:focus-visible{outline:2px solid var(--color-primary);outline-offset:-2px;}
+.record-dialog{border:none;padding:0;margin:0;background:transparent;box-shadow:none;overflow:hidden;}
+.record-dialog[open]{display:flex;align-items:center;justify-content:center;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:max(1.25rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));}
+.record-dialog::backdrop{background:rgba(24,22,18,.5);}
+[data-theme="dark"] .record-dialog::backdrop{background:rgba(0,0,0,.66);}
+.record-dialog-panel{display:flex;flex-direction:column;width:min(42rem,100%);max-height:100%;min-width:0;background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border);border-radius:var(--radius-xl);box-shadow:var(--shadow-sm);overflow:hidden;}
+.record-dialog-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-4);border-bottom:1px solid var(--color-divider);background:var(--color-surface);}
+.record-dialog-bar h2{margin:0;font-size:var(--text-lg);overflow-wrap:anywhere;min-width:0;}
+.record-dialog-bar .btn{flex-shrink:0;}
+.record-dialog-body{overflow:auto;padding:var(--space-4);overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+.detail-section h3{margin:0 0 var(--space-2);font-size:var(--text-sm);}
+.detail-section+.detail-section{margin-top:var(--space-5);}
+.detail-row{display:grid;grid-template-columns:minmax(8rem,12rem) minmax(0,1fr);gap:0.35rem 0.75rem;padding:0.5rem 0;border-bottom:1px solid var(--color-divider);align-items:start;}
+.detail-label{font-size:var(--text-xs);font-weight:700;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.03em;}
+.detail-value{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;}
+.detail-check{display:grid;grid-template-columns:minmax(8rem,13rem) auto minmax(0,1fr);gap:0.35rem 0.75rem;align-items:start;padding:0.65rem 0;border-bottom:1px solid var(--color-divider);}
+.detail-comment{min-width:0;}
+@media (max-width:640px){
+  .detail-row,.detail-check{grid-template-columns:1fr;}
+  .detail-check .badge{justify-self:start;}
+}
 .table-scroll{overflow-x:auto;max-height:70vh;overflow-y:auto;border-radius:var(--radius-lg);border:1px solid var(--color-border);}
 .badge{display:inline-block;padding:.2rem .45rem;border-radius:var(--radius-full);font-size:var(--text-xs);background:var(--color-surface-offset);color:var(--color-text-muted);margin:0 .2rem .2rem 0;}
 .badge.yes{background:var(--color-success-highlight);color:var(--color-success);}
@@ -88,7 +115,7 @@ tbody tr:hover{background:var(--color-surface-offset);}
 .dropzone.dragover{background:var(--color-primary-highlight);border-color:var(--color-primary);color:var(--color-primary-hover);}
 .hidden{display:none!important;}
 .clearlink{font-size:var(--text-sm);color:var(--color-primary);text-decoration:underline;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;}
-[data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] textarea,[data-theme="dark"] .btn,[data-theme="dark"] .card,[data-theme="dark"] .fileitem,[data-theme="dark"] .pill,[data-theme="dark"] .dropzone{border-color:var(--color-text-faint);}
+[data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] textarea,[data-theme="dark"] .btn,[data-theme="dark"] .card,[data-theme="dark"] .fileitem,[data-theme="dark"] .pill,[data-theme="dark"] .dropzone,[data-theme="dark"] .record-dialog-panel{border-color:var(--color-text-faint);}
 </style>
 </head>
 <body>
@@ -127,6 +154,16 @@ tbody tr:hover{background:var(--color-surface-offset);}
   <div id="summaryStripWrap"></div>
   <div id="resultsWrap"></div>
 </div>
+
+<dialog id="recordDialog" class="record-dialog" aria-labelledby="recordDialogTitle">
+  <div class="record-dialog-panel">
+    <div class="record-dialog-bar">
+      <h2 id="recordDialogTitle">Record</h2>
+      <button type="button" class="btn" id="recordDialogClose">Close</button>
+    </div>
+    <div class="record-dialog-body" id="recordDialogBody" tabindex="0"></div>
+  </div>
+</dialog>
 
 <script>
 const THEME_KEY = 'payloadEvalTheme';
@@ -192,6 +229,8 @@ let flatEvents = [];
 let collapsedRows = 0;
 let filters = blankFilters();
 let sortState = { col: 'timestamp', dir: 1 };
+let renderedRows = [];
+let recordReturnBtn = null;
 
 const els = {
   fileInput: document.getElementById('fileInput'),
@@ -202,6 +241,10 @@ const els = {
   filtersGrid: document.getElementById('filtersGrid'),
   summaryStripWrap: document.getElementById('summaryStripWrap'),
   resultsWrap: document.getElementById('resultsWrap'),
+  recordDialog: document.getElementById('recordDialog'),
+  recordTitle: document.getElementById('recordDialogTitle'),
+  recordBody: document.getElementById('recordDialogBody'),
+  recordClose: document.getElementById('recordDialogClose'),
 };
 
 function blankFilters() {
@@ -530,19 +573,111 @@ function notesLine(e) {
     add('Harness', e.harnessCompatComments);
     add('', e.otherObservations);
   } else if (e.type === 'function') {
-    add('', csvMode(e.operationMode));
+    add('Mode', csvMode(e.operationMode));
     add('Detail', e.operationModeDetail);
-    add('', e.operationModeComments);
-    add('', e.vendorDescription);
-    add('', e.vendorTestPlan);
-    add('', e.benchPowerComments);
-    add('', e.noBugsComments);
-    add('', e.noExtraIntegrationComments);
+    add('Mode note', e.operationModeComments);
+    add('Description', e.vendorDescription);
+    add('Test plan', e.vendorTestPlan);
+    add('Own power', e.benchPowerComments);
+    add('No bugs', e.noBugsComments);
+    add('Integration', e.noExtraIntegrationComments);
     add('Claims', e.meetsClaimsComments);
-    add('', e.vendorExplanation);
-    add('', e.observationsFeedback);
+    add('Vendor note', e.vendorExplanation);
+    add('Feedback', e.observationsFeedback);
   }
   return parts.join(' · ');
+}
+function labelFor(key) {
+  const col = CSV_COLUMNS.find(c => c[0] === key);
+  return col ? col[1] : key;
+}
+function detailText(value) {
+  if (value == null || String(value).trim() === '') return '—';
+  return String(value);
+}
+function detailRow(label, value) {
+  return `<div class="detail-row"><div class="detail-label">${escapeHtml(label)}</div><div class="detail-value">${escapeHtml(detailText(value))}</div></div>`;
+}
+function resultBadge(value, claims) {
+  const text = claims
+    ? (value === true ? 'Meets' : value === false ? 'Does not meet' : 'Not observed')
+    : (value === true ? 'Pass' : value === false ? 'Fail' : 'Not observed');
+  const cls = value === true ? 'yes' : value === false ? 'no' : 'na';
+  return `<span class="badge ${cls}">${escapeHtml(text)}</span>`;
+}
+function detailCheck(label, value, commentLabel, comment, claims) {
+  return `<div class="detail-check">
+    <div class="detail-label">${escapeHtml(label)}</div>
+    <div>${resultBadge(value, claims)}</div>
+    <div class="detail-comment">
+      <div class="detail-label">${escapeHtml(commentLabel)}</div>
+      <div class="detail-value">${escapeHtml(detailText(comment))}</div>
+    </div>
+  </div>`;
+}
+function detailKey(e) {
+  return [e.missionId, e.eventId, e.sourceFile, e.type, e.timestamp, e.systemName, e.date].join('\u0001');
+}
+function renderRecordDetail(e) {
+  const info = [
+    detailRow(labelFor('dataCollector'), e.dataCollector),
+    detailRow(labelFor('systemName'), e.systemName),
+    detailRow(labelFor('eventLabel'), e.eventLabel || 'Day not set'),
+    detailRow(labelFor('date'), e.date),
+    detailRow(labelFor('createdAt'), e.createdAt),
+    detailRow(labelFor('updatedAt'), e.updatedAt),
+    detailRow(labelFor('timestamp'), e.timestamp),
+    detailRow(labelFor('sourceFile'), e.sourceFile),
+    detailRow(labelFor('testConditions'), e.testConditions),
+  ].join('');
+  let day = '';
+  if (e.type === 'form_fit') {
+    day = [
+      detailRow(labelFor('weight'), e.weight),
+      detailRow(labelFor('weightNote'), e.weightNote),
+      detailRow(labelFor('dimensions'), e.dimensions),
+      detailRow(labelFor('dimensionsNote'), e.dimensionsNote),
+      detailRow(labelFor('powerRequirement'), e.powerRequirement),
+      detailCheck(labelFor('mountingFit'), e.mountingFit, labelFor('mountingFitComments'), e.mountingFitComments, false),
+      detailCheck(labelFor('powerFit'), e.powerFit, labelFor('powerFitComments'), e.powerFitComments, false),
+      detailCheck(labelFor('otherSystemsFit'), e.otherSystemsFit, labelFor('otherSystemsFitComments'), e.otherSystemsFitComments, false),
+      detailCheck(labelFor('harnessCompat'), e.harnessCompat, labelFor('harnessCompatComments'), e.harnessCompatComments, false),
+      detailRow(labelFor('otherObservations'), e.otherObservations),
+    ].join('');
+  } else if (e.type === 'function') {
+    day = [
+      detailRow(labelFor('operationMode'), csvMode(e.operationMode) || 'Not set'),
+      detailRow(labelFor('operationModeDetail'), e.operationModeDetail),
+      detailRow(labelFor('operationModeComments'), e.operationModeComments),
+      detailRow(labelFor('vendorDescription'), e.vendorDescription),
+      detailRow(labelFor('vendorTestPlan'), e.vendorTestPlan),
+      detailCheck(labelFor('benchPower'), e.benchPower, labelFor('benchPowerComments'), e.benchPowerComments, false),
+      detailCheck(labelFor('noBugs'), e.noBugs, labelFor('noBugsComments'), e.noBugsComments, false),
+      detailCheck(labelFor('noExtraIntegration'), e.noExtraIntegration, labelFor('noExtraIntegrationComments'), e.noExtraIntegrationComments, false),
+      detailCheck(labelFor('meetsClaims'), e.meetsClaims, labelFor('meetsClaimsComments'), e.meetsClaimsComments, true),
+      detailRow(labelFor('vendorExplanation'), e.vendorExplanation),
+      detailRow(labelFor('observationsFeedback'), e.observationsFeedback),
+    ].join('');
+  }
+  const dayTitle = e.eventLabel || 'Day not set';
+  return `<section class="detail-section"><h3>Record</h3>${info}</section>`
+    + (day ? `<section class="detail-section"><h3>${escapeHtml(dayTitle)}</h3>${day}</section>` : '');
+}
+function resolveRecordReturn(btn) {
+  if (!btn) return null;
+  if (btn.isConnected) return btn;
+  const key = btn.getAttribute('data-row-key');
+  if (!key) return null;
+  return [...document.querySelectorAll('.more-btn')].find(el => el.getAttribute('data-row-key') === key) || null;
+}
+function openRecord(row, btn) {
+  recordReturnBtn = btn;
+  const name = row.systemName || 'Untitled system';
+  const day = row.eventLabel || 'Day not set';
+  els.recordTitle.textContent = name + ' · ' + day;
+  els.recordBody.innerHTML = renderRecordDetail(row);
+  if (!els.recordDialog.open) els.recordDialog.showModal();
+  els.recordClose.focus();
 }
 function renderTable(filtered) {
   if (!flatEvents.length) {
@@ -554,7 +689,9 @@ function renderTable(filtered) {
     return;
   }
   const sorted = [...filtered].sort((a, b) => compareSort(a, b) * sortState.dir);
+  renderedRows = sorted;
   const headers = [
+    ['', 'More'],
     ['timestamp', 'Last saved'],
     ['date', 'Date'],
     ['eventLabel', 'Event day'],
@@ -566,12 +703,14 @@ function renderTable(filtered) {
   els.resultsWrap.innerHTML = `
     <div class="table-scroll">
       <table>
-        <thead><tr>${headers.map(([key, label]) => key ? `<th data-sort="${key}">${escapeHtml(label)}</th>` : `<th>${escapeHtml(label)}</th>`).join('')}</tr></thead>
+        <thead><tr>${headers.map(([key, label]) => key ? `<th data-sort="${key}">${escapeHtml(label)}</th>` : `<th class="${label === 'More' ? 'more-col' : ''}">${escapeHtml(label)}</th>`).join('')}</tr></thead>
         <tbody>
-          ${sorted.map(e => {
+          ${sorted.map((e, i) => {
             const notes = notesLine(e);
             const shown = notes.length > 240 ? notes.slice(0, 240) + '…' : notes;
+            const moreLabel = 'More: ' + (e.systemName || 'untitled system') + ', ' + (e.eventLabel || 'day not set');
             return `<tr>
+              <td class="more-col"><button type="button" class="btn ghost more-btn" data-more="${i}" data-row-key="${escapeAttr(detailKey(e))}" aria-haspopup="dialog" aria-controls="recordDialog" aria-label="${escapeAttr(moreLabel)}">More</button></td>
               <td>${escapeHtml(e.timestamp || '')}</td>
               <td>${escapeHtml(e.date || '')}</td>
               <td>${escapeHtml(e.eventLabel || 'Day not set')}</td>
@@ -591,6 +730,12 @@ function renderTable(filtered) {
       sortState.dir = sortState.col === col ? -sortState.dir : 1;
       sortState.col = col;
       applyFiltersAndRender();
+    });
+  });
+  els.resultsWrap.querySelectorAll('.more-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const row = renderedRows[Number(btn.dataset.more)];
+      if (row) openRecord(row, btn);
     });
   });
 }
@@ -669,6 +814,46 @@ function toggleTheme() {
 }
 
 document.getElementById('themeBtn').addEventListener('click', toggleTheme);
+els.recordClose.addEventListener('click', () => {
+  if (els.recordDialog.open) els.recordDialog.close();
+});
+els.recordDialog.addEventListener('click', e => {
+  if (!els.recordDialog.open) return;
+  const panel = els.recordDialog.querySelector('.record-dialog-panel');
+  if (!panel) return;
+  const rect = panel.getBoundingClientRect();
+  const inside = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+  if (!inside) els.recordDialog.close();
+});
+els.recordDialog.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || !els.recordDialog.open) return;
+  const focusable = [...els.recordDialog.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+    .filter(el => !el.disabled && el.tabIndex >= 0);
+  if (!focusable.length) {
+    e.preventDefault();
+    return;
+  }
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  const active = document.activeElement;
+  const outside = !active || !els.recordDialog.contains(active);
+  if (e.shiftKey && (active === first || outside)) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && (active === last || outside)) {
+    e.preventDefault();
+    first.focus();
+  }
+});
+els.recordDialog.addEventListener('close', () => {
+  const target = resolveRecordReturn(recordReturnBtn);
+  recordReturnBtn = null;
+  if (!target) return;
+  target.focus();
+  requestAnimationFrame(() => {
+    if (target.isConnected && document.activeElement !== target) target.focus();
+  });
+});
 document.getElementById('importBtn').addEventListener('click', () => els.fileInput.click());
 els.fileInput.addEventListener('change', e => { handleFiles(e.target.files); e.target.value = ''; });
 els.dropzone.addEventListener('click', () => els.fileInput.click());
