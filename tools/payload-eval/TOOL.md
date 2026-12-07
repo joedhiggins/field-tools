@@ -102,7 +102,7 @@ Same `missionId` + `sourceFile` imports once (a newer `updatedAt` replaces that 
 
 Filters: event day, collector, system, date, operation mode, and every tri-state including claims. Tri-state choices are Any / Pass / Fail / Not observed (claims: Any / Meets / Does not meet / Not observed). A Day 2 row does not match a Day 1 Not observed filter.
 
-Each results row has a More button. It opens the full record in a dialog: collector, system, event day, date, created and updated times, last saved, source file, and test conditions, then that day's fields. Each check is shown with its Pass, Fail, or Not observed result beside its own comment. Text is not cut off, and line breaks are kept. Close it with Close, Esc, or a click on the backdrop. The Notes column stays a 240-character preview. Day 2 items in that preview have a short label (mode, mode note, description, test plan, each check comment, vendor note, and feedback).
+Each results row has a More button. It opens the full record in a dialog: collector, system, event day, date, created and updated times, last saved, source file, and test conditions, then that day's fields. Each check is shown with its Pass, Fail, or Not observed result beside its own comment. Text is not cut off, and line breaks are kept. A long record scrolls inside the dialog, and Close stays on screen. Close it with Close, Esc, or a click on the backdrop. The Notes column stays a 240-character preview. Day 2 items in that preview have a short label (mode, mode note, description, test plan, each check comment, vendor note, and feedback).
 
 This page reads `schemaVersion` 1. It does not read a later version.
 
